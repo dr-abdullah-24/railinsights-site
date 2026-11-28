@@ -17,7 +17,6 @@
       --panel:    #0f1614;
       --panel-2:  #161e1b;
       --border:   #2b3933;
-      --border-2: rgba(255,255,255,0.06);
       --signal:   #d9ff43;
       --text:     #dde8df;
       --text-2:   #a8bdb5;
@@ -25,7 +24,6 @@
       --red:      #f43f3f;
       --amber:    #f59e0b;
       --green:    #00e676;
-      --blue:     #0ea5e9;
       --font:     'Outfit', sans-serif;
       --mono:     'IBM Plex Mono', monospace;
       --r:        8px;
@@ -77,11 +75,9 @@
     .dashboard { width: min(100%, 1540px); margin: 0 auto; padding: clamp(12px, 2.5vw, 28px); }
     .overview {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 20px; padding: clamp(20px, 3vw, 38px);
-      border: 1px solid var(--border); border-left: 3px solid var(--signal); border-radius: var(--r);
-      background: linear-gradient(105deg, #19261e, var(--panel) 72%);
+      gap: 14px; padding: 0 0 16px; border-bottom: 1px solid var(--border);
     }
-    .overview h1 { font-size: clamp(1.9rem, 4.5vw, 3.4rem); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; }
+    .overview h1 { font-size: clamp(1.85rem, 3.2vw, 2.65rem); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; }
     .overview p { margin-top: 8px; color: var(--text-2); font-size: .9375rem; }
     .overview-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .display-controls { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -108,14 +104,17 @@
       border-color: var(--red); background: #281813; color: #ffaaaa;
     }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .dashboard-controls { margin-block: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel); }
+    .dashboard-controls { margin-block: 14px; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel); }
     .service-filter {
       display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
       padding: 10px 14px; border-bottom: 1px solid var(--border);
     }
     .service-filter-label { font-size: .875rem; font-weight: 650; color: var(--text-2); }
     .service-options { display: flex; flex-wrap: wrap; gap: 6px; }
-    .service-options button[aria-pressed="true"] { background: var(--signal); color: var(--bg); border-color: var(--signal); }
+    @media (min-width: 850px) {
+      .dashboard-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+      .service-filter { border-bottom: 0; border-right: 1px solid var(--border); }
+    }
     [data-hide-for][hidden] { display: none; }
 
     /* ── KPI STRIP ─────────────────────────────────────────────── */
@@ -141,17 +140,9 @@
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
-    .kpi-val.good   { color: var(--green); }
     .kpi-val.warn   { color: var(--amber); }
     .kpi-val.bad    { color: var(--red); }
-    .kpi-val.signal { color: var(--signal); }
     .kpi-sub { font: 400 .8125rem/1.35 var(--font); color: var(--text-2); }
-
-    /* ── ZONE DETAIL ───────────────────────────────────────────── */
-    .zd-stat-bar { display:flex; gap:16px; padding:6px 0 10px; }
-    .zd-stat { display:flex; flex-direction:column; gap:2px; }
-    .zd-stat-val { font:700 18px var(--font); color:var(--text); line-height:1; }
-    .zd-stat-sub { font:500 8px var(--mono); color:var(--text-3); letter-spacing:.04em; }
 
     /* ── ZONE BAR ──────────────────────────────────────────────── */
     .zone-bar-wrap {
@@ -171,16 +162,12 @@
       min-width: 0;
     }
     .zb-chip {
-      display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
-      min-height: 42px; padding: 0 9px 0 0; border: 1px solid var(--border); border-radius: var(--r);
-      background: var(--panel-2); color: var(--text); font: 500 .8125rem var(--font);
+      display: inline-flex; align-items: center; gap: 7px; width: auto; padding: 0 10px;
+      white-space: nowrap; font: 500 .8125rem var(--font);
     }
-    .zb-chip[data-selected] { border-color: var(--signal); }
-    .zb-chip .icon-control { width: 40px; height: 40px; color: var(--zone-colour); border: 0; background: transparent; }
-    .zb-chip .icon-control:hover, .zb-chip .icon-control[aria-pressed="true"] { color: var(--signal); }
-    .zb-trains { color: var(--text-2); }
-    .zb-late, .zb-wx { color: var(--amber); }
-    .zb-wx { font-size: 10px; line-height: 1; flex-shrink: 0; }
+    .zb-chip .control-icon { color: var(--zone-colour); width: 16px; height: 16px; }
+    .zb-chip[aria-pressed="true"] .control-icon { color: currentColor; }
+    .zone-bar .empty-msg { padding: 0; }
     .main, .insight-stack { display: grid; gap: 18px; min-width: 0; }
     .insight-layout, .detail-grid {
       display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
@@ -195,9 +182,9 @@
     }
     .panel[hidden], .dashboard-details[hidden] { display: none; }
     .delays-panel { border-top: 2px solid var(--signal); }
-    .delays-panel .panel-head { flex-wrap: wrap; gap: 12px 20px; padding: 16px; }
+    .delays-panel .panel-head { flex-wrap: wrap; gap: 10px 16px; }
     .delays-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
-    .delays-heading h2 { font-size: clamp(1.35rem, 2.8vw, 1.85rem); line-height: 1.15; letter-spacing: -.03em; }
+    .delays-heading h2 { font-size: clamp(1.25rem, 2vw, 1.55rem); line-height: 1.15; letter-spacing: -.03em; }
     .delays-heading .panel-badge { color: var(--text-2); font-size: .75rem; }
     .feed-notice { padding: 12px 16px; color: var(--amber); background: var(--panel); border-bottom: 1px solid var(--border); }
     .table-wrap { overflow: auto; max-height: 60vh; }
@@ -209,13 +196,18 @@
     .delay-table tbody tr:hover { background: var(--panel); }
     .delay-table .empty-msg { padding: 28px 16px; text-align: center; color: var(--text-2); font-size: .9375rem; }
     .delay-headcode { font: 650 .9375rem var(--mono); color: var(--signal); }
+    .delay-map-link { text-decoration: underline; text-underline-offset: .2em; }
+    .delay-map-link:not(.delay-headcode) { color: var(--text); }
+    .delay-map-link:hover { color: var(--signal); }
+    .delay-map-link:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
     .delay-value { color: var(--amber); font-weight: 750; white-space: nowrap; }
     .delay-value.severe { color: #ff7979; }
     .delay-detail { display: block; margin-top: 3px; color: var(--text-2); font-size: .8125rem; font-weight: 400; }
     .delay-age { white-space: nowrap; }
     .context-title { font-size: 1.2rem; font-weight: 650; color: var(--text); }
-    .context-note { margin-block: 0 12px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
+    .context-note { margin-block: 0 10px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
     .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .comparison-card:only-child { grid-column: 1 / -1; }
     .comparison-card { padding: 14px; border: 1px solid var(--border); background: var(--panel); border-radius: var(--r); }
     .comparison-card h3 { font-size: 1rem; color: var(--text-2); }
     .comparison-score { margin-top: 8px; color: var(--signal); font-size: 2rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -224,22 +216,22 @@
     .comparison-card dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin-top: 10px; font-size: .875rem; }
     .comparison-card dt { color: var(--text-2); }
     .comparison-card dd { font-weight: 650; font-variant-numeric: tabular-nums; }
-    .region-table tr[data-selected] { background: var(--panel); }
+    .region-table tr[data-selected] { background: var(--panel-2); }
+    .region-table td, .control-area-table td { font-variant-numeric: tabular-nums; }
     .context-link { color: var(--signal); font-size: .875rem; text-underline-offset: .2em; }
     .context-list { list-style: none; margin: 12px 0; display: grid; gap: 8px; }
     .context-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow-wrap: anywhere; }
     .context-list strong, .context-list a { font-size: .9375rem; }
     .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
     .context-list:empty { margin: 0; }
-    .dashboard-details { position: relative; }
-    .detail-label {
-      min-height: 60px; padding: 17px 68px 17px 16px; border: 1px solid var(--border); border-radius: var(--r);
-      background: var(--panel); font-size: 1rem; font-weight: 650;
-    }
-    .dashboard-details summary { position: absolute; top: 9px; right: 10px; list-style: none; }
+    .dashboard-details summary { gap: 12px; list-style: none; cursor: pointer; }
     .dashboard-details summary::-webkit-details-marker { display: none; }
-    .dashboard-details details[open] .detail-grid { margin-top: 12px; }
-    .dashboard-details details[open] summary .control-icon { transform: rotate(180deg); }
+    .dashboard-details summary:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+    .dashboard-details summary .control-icon { color: var(--text-2); flex-shrink: 0; }
+    .dashboard-details[open] summary .control-icon { transform: rotate(180deg); }
+    .detail-grid { padding: 14px; }
+    .detail-grid h3 { margin-bottom: 10px; font-size: 1rem; }
+    .detail-grid .trend-wrap h3 { margin-bottom: 0; }
     @media (max-width: 1050px) {
       .insight-layout { grid-template-columns: minmax(0, 1fr); }
       .conditions-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -257,7 +249,7 @@
 
     .wallboard .hdr, .wallboard .dashboard-details { display: none; }
     .wallboard .dashboard { width: 100%; padding: 14px; }
-    .wallboard .overview { padding: 14px 18px; }
+    .wallboard .overview { padding: 0 0 12px; }
     .wallboard .overview h1 { font-size: clamp(1.65rem, 3vw, 2.5rem); }
     .wallboard .overview p { margin-top: 4px; }
     .wallboard .dashboard-controls { margin-block: 10px; }
@@ -271,8 +263,6 @@
     .wallboard .conditions-stack .context-list { max-height: 10rem; overflow-y: auto; }
     @media (min-width: 1100px) and (min-height: 650px) {
       .wallboard .dashboard { height: 100dvh; display: flex; flex-direction: column; }
-      .wallboard .dashboard-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-      .wallboard .service-filter { border-bottom: 0; border-right: 1px solid var(--border); }
       .wallboard .main {
         flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr); gap: 12px;
@@ -296,25 +286,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       background: var(--panel);
-    }
-    .panel-title {
-      font: 700 9px var(--mono);
-      letter-spacing: .13em;
-      text-transform: uppercase;
-      color: var(--signal);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .panel-title::before {
-      content: '';
-      width: 3px; height: 10px;
-      border-radius: 2px;
-      background: var(--signal);
-      flex-shrink: 0;
     }
     .panel-badge {
       font: 600 9px var(--mono);
@@ -324,193 +298,29 @@
       padding: 3px 8px;
       border-radius: 10px;
     }
-    .panel-badge.alert { color: var(--red); border-color: rgba(244,63,63,.35); background: rgba(244,63,63,.08); }
     .panel-body {
       flex: 1;
       overflow-y: auto;
-      padding: 14px 14px;
+      padding: 14px 16px;
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
     .panel-body::-webkit-scrollbar { width: 5px; }
     .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-    /* ── OTP GAUGE ─────────────────────────────────────────────── */
-    .otp-row {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      padding: 4px 0 18px;
-    }
-    .otp-ring {
-      position: relative;
-      width: 96px; height: 96px;
-      flex-shrink: 0;
-    }
-    .otp-ring svg { display: block; transform: rotate(-90deg); }
-    .otp-track { fill: none; stroke: var(--panel-2); stroke-width: 9; }
-    .otp-arc   { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .9s ease, stroke .4s; }
-    .otp-center {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-    }
-    .otp-pct  { font: 800 22px/1 var(--font); }
-    .otp-sub  { font: 600 8px var(--mono); color: var(--text-3); letter-spacing: .1em; margin-top: 3px; }
-
-    .status-grid { display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .status-row  { display: flex; align-items: center; gap: 9px; }
-    .status-dot  { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-    .status-label { font: 500 11px var(--font); color: var(--text-2); flex: 1; }
-    .status-val   { font: 700 13px/1 var(--mono); min-width: 28px; text-align: right; }
-
-    /* ── DELAY DISTRIBUTION ────────────────────────────────────── */
-    .section-head {
-      font: 700 8.5px var(--mono);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      margin-bottom: 8px;
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-2);
-    }
-    .section-head:first-child { margin-top: 0; border-top: none; padding-top: 0; }
-
-    .dist-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-    .dist-label { font: 500 9.5px var(--mono); color: var(--text-2); width: 44px; flex-shrink: 0; }
-    .dist-track { flex: 1; height: 13px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
-    .dist-fill  { height: 100%; border-radius: 3px; transition: width .6s ease; min-width: 2px; }
-    .dist-count { font: 600 10px var(--mono); color: var(--text-2); width: 24px; text-align: right; flex-shrink: 0; }
-
-    /* ── TREND CHART ───────────────────────────────────────────── */
-    .trend-wrap { height: 52px; margin-top: 4px; }
-    .trend-wrap svg { display: block; width: 100%; height: 52px; }
-    .trend-stat {
-      display: flex; align-items: baseline; justify-content: space-between;
-      margin-top: 8px;
-    }
-    .trend-stat-label { font: 600 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
-    .trend-stat-val   { font: 700 18px/1 var(--font); color: var(--signal); letter-spacing: -.01em; }
-    .trend-stat-arrow { font: 600 13px var(--mono); color: var(--text-3); margin: 0 6px; }
-
-    .empty-msg { font: 12px var(--font); color: var(--text-3); text-align: center; padding: 20px 0; }
-
-    /* ── DATA ROWS (corridors / types) ─────────────────────────── */
-    .data-row {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 6px 6px;
-      margin: 0 -6px;
-      border-radius: var(--r);
-      border-bottom: 1px solid var(--border-2);
-    }
-    .data-row:last-child { border-bottom: none; }
-    .data-code {
-      font: 700 9.5px var(--mono);
-      padding: 3px 7px;
-      border-radius: 4px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--signal);
-      min-width: 38px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .data-label { flex: 1; font: 500 11px var(--font); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .data-bar-wrap { width: 52px; height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; flex-shrink: 0; }
-    .data-bar { height: 100%; border-radius: 2px; transition: width .5s; }
-    .data-count { font: 600 10.5px var(--mono); color: var(--text-2); min-width: 22px; text-align: right; flex-shrink: 0; }
-    .data-late  { font: 600 9px var(--mono); min-width: 42px; text-align: right; flex-shrink: 0; }
-
-    /* ── SORT BUTTONS ──────────────────────────────────────────── */
     .sort-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    /* ── PPM NOTE ──────────────────────────────────────────────── */
-    .footnote { font: 400 9px var(--mono); color: var(--text-3); margin-top: 10px; line-height: 1.5; }
-
-    /* ── NETWORK SNAPSHOT ──────────────────────────────────────── */
-    .net-snap {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      margin-bottom: 4px;
-    }
-    .snap-tile {
-      background: var(--panel-2);
-      border: 1px solid var(--border-2);
-      border-radius: 5px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .snap-val   { font: 700 20px/1 var(--font); color: var(--text); letter-spacing: -.02em; }
-    .snap-label { font: 600 8px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
-
-    /* ── ZONE LIST ─────────────────────────────────────────────── */
-    .zone-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 0;
-      border-bottom: 1px solid var(--border-2);
-    }
-    .zone-row:last-child { border-bottom: none; }
-    .zone-dot  { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
-    .zone-name { flex: 1; font: 500 11px var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .zone-trains { font: 600 10px var(--mono); color: var(--text-3); min-width: 26px; text-align: right; flex-shrink: 0; }
-    .zone-t3   { font: 700 10px var(--mono); min-width: 40px; text-align: right; flex-shrink: 0; }
-    .zone-late { font: 600 9px var(--mono); color: var(--text-3); min-width: 42px; text-align: right; flex-shrink: 0; }
-
-    /* ── HOTSPOT LIST ───────────────────────────────────────────── */
-    .hot-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 0;
-      border-bottom: 1px solid var(--border-2);
-    }
-    .hot-row:last-child { border-bottom: none; }
-    .hot-loc   { flex: 1; font: 500 11px var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .hot-cnt   { font: 600 9px var(--mono); color: var(--text-3); min-width: 20px; text-align: right; flex-shrink: 0; }
-    .hot-mins  { font: 700 11px var(--mono); color: var(--red); min-width: 38px; text-align: right; flex-shrink: 0; }
-    .hot-bar-wrap { width: 36px; height: 3px; background: var(--panel-2); border-radius: 2px; flex-shrink: 0; }
-    .hot-bar   { height: 100%; border-radius: 2px; background: var(--red); }
-
-    /* ── CONGESTION ────────────────────────────────────────────── */
-    .congest-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 0;
-      border-bottom: 1px solid var(--border-2);
-    }
-    .congest-row:last-child { border-bottom: none; }
-    .congest-dot  { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
-    .congest-name { font: 500 10px var(--font); color: var(--text-2); white-space: nowrap; min-width: 62px; overflow: hidden; text-overflow: ellipsis; }
-    .congest-bar-wrap { flex: 1; height: 4px; background: var(--border-2); border-radius: 2px; overflow: hidden; }
-    .congest-bar  { height: 100%; border-radius: 2px; transition: width .4s; }
-    .congest-late { font: 700 9px var(--mono); color: var(--text); min-width: 28px; text-align: right; flex-shrink: 0; }
-    .congest-avg  { font: 500 9px var(--mono); color: var(--text-3); min-width: 30px; text-align: right; flex-shrink: 0; }
-    .cluster-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 0;
-      border-bottom: 1px solid var(--border-2);
-    }
-    .cluster-row:last-child { border-bottom: none; }
-    .cluster-name { flex: 1; font: 500 10px var(--font); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .cluster-cnt  { font: 700 9px var(--mono); color: var(--red); flex-shrink: 0; }
-    .cluster-avg  { font: 500 9px var(--mono); color: var(--text-3); flex-shrink: 0; }
-    .cluster-trains { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 0 7px 18px; }
-    .ct-pill      { display: flex; align-items: center; gap: 5px; background: var(--panel-2); border: 1px solid var(--border-2); border-radius: 3px; padding: 2px 7px; }
-    .ct-hc        { font: 700 9px var(--mono); color: var(--text); }
-    .ct-divider   { width: 1px; height: 10px; background: var(--border-2); flex-shrink: 0; }
-    .ct-uid-label { font: 600 7.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-    .ct-uid       { font: 400 9px var(--mono); color: var(--text-2); }
-    .ct-delay     { font: 600 9px var(--mono); color: var(--red); }
+    .empty-msg { font-size: .875rem; color: var(--text-2); text-align: center; padding: 20px 0; }
+    .dist-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 3ch; align-items: center; gap: 12px; }
+    #distChart { display: grid; gap: 10px; }
+    .dist-label, .dist-count { color: var(--text-2); font: 500 .8125rem var(--mono); }
+    .dist-count { color: var(--text); text-align: right; }
+    .dist-track { height: 10px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+    .dist-fill { height: 100%; border-radius: inherit; transition: width .3s ease; }
+    .trend-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .trend-wrap svg { display: block; width: 100%; height: 54px; margin-top: 8px; }
+    .trend-wrap svg[hidden] { display: none; }
+    .trend-stat { color: var(--text-2); font-size: .875rem; margin-top: 6px; }
+    .control-area-table { min-width: 24rem; }
 
     /* ── SCROLLBAR ─────────────────────────────────────────────── */
     * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
@@ -552,7 +362,7 @@
   <section class="overview" aria-labelledby="dashboard-heading">
     <div>
       <h1 id="dashboard-heading">Live Service Performance</h1>
-      <p>Latest reported train running from Network Rail TD and TRUST data.</p>
+      <p>Network Rail train movements and timing reports.</p>
     </div>
     <div class="overview-tools">
       <span class="feed-pill icon-control" id="feedPill" data-state="connecting" role="img" tabindex="0"
@@ -591,7 +401,7 @@
 <div class="zone-bar-wrap">
   <span class="service-filter-label" id="region-label">Regions</span>
   <div class="zone-bar" id="zoneBar" role="group" aria-labelledby="region-label">
-    <div class="empty-msg" style="font:500 10px var(--mono);color:var(--text-3);padding:0">Waiting…</div>
+    <div class="empty-msg">Waiting for train data…</div>
   </div>
   <button class="icon-control" type="button" id="zbClear" aria-label="Clear regions" data-tooltip="Clear region selection" hidden>
     <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-clear"></use></svg>
@@ -603,27 +413,22 @@
 <!-- ── KPI STRIP ──────────────────────────────────────────────────── -->
 <div class="kpi-strip">
   <div class="kpi">
-    <div class="kpi-label">On Time</div>
+    <div class="kpi-label">On time</div>
     <div class="kpi-val" id="kpiPPM">—</div>
-    <div class="kpi-sub">within 1 min (supplementary)</div>
+    <div class="kpi-sub">Of trains with timing data</div>
   </div>
   <div class="kpi">
     <div class="kpi-label">Cancellation reports</div>
-    <div class="kpi-val bad" id="kpiCaSL">—</div>
-    <div class="kpi-sub" id="cancelScope">All regions · since feed bridge started</div>
+    <div class="kpi-val" id="kpiCaSL">—</div>
+    <div class="kpi-sub" id="cancelScope">All regions · current feed session</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Reported delay minutes</div>
-    <div class="kpi-val warn" id="kpiDelayMins">—</div>
-    <div class="kpi-sub">sum of latest reported lateness</div>
+    <div class="kpi-label">Average delay</div>
+    <div class="kpi-val warn" id="kpiAverageDelay">—</div>
+    <div class="kpi-sub" id="delayScope">Per delayed service</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Average reported delay</div>
-    <div class="kpi-val warn" id="kpiCancelled">—</div>
-    <div class="kpi-sub">minutes per late service</div>
-  </div>
-  <div class="kpi">
-    <div class="kpi-label">TRUST Coverage</div>
+    <div class="kpi-label">Timing coverage</div>
     <div class="kpi-val" id="kpiCoverage">—</div>
     <div class="kpi-sub" id="coverageScope">Trains with timing data</div>
   </div>
@@ -672,7 +477,6 @@
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
     <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight performance</h2></div>
     <div class="panel-body">
-      <p class="context-note">Timing is based on each train’s last TRUST report. The thresholds differ by service type.</p>
       <div class="comparison-cards" id="serviceComparison"></div>
     </div>
   </section>
@@ -680,11 +484,10 @@
   <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
     <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
     <div class="panel-body">
-      <p class="context-note">Regions reflect the service-type filter. Selected regions are highlighted.</p>
       <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
         <table class="delay-table region-table">
           <thead><tr>
-            <th scope="col">Region</th><th scope="col">Tracked</th><th scope="col">Timing coverage</th><th scope="col">Delayed</th>
+            <th scope="col">Region</th><th scope="col">Delayed</th><th scope="col">Timing coverage</th>
             <th scope="col" data-hide-for="freight">Passenger ≤3 min late</th>
             <th scope="col" data-hide-for="passenger">Freight ≤15 min late</th>
           </tr></thead>
@@ -699,7 +502,7 @@
   <section class="panel" aria-labelledby="weather-heading">
     <div class="panel-head"><h2 class="context-title" id="weather-heading">Regional weather</h2></div>
     <div class="panel-body">
-      <p class="context-note">Open-Meteo models conditions at one point per rail region. Local weather flags show where conditions warrant a closer look.</p>
+      <p class="context-note">Open-Meteo samples one point per rail region.</p>
       <p class="context-note" id="weatherStatus" role="status">Fetching weather…</p>
       <ul class="context-list" id="weatherList"></ul>
       <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
@@ -709,7 +512,7 @@
   <section class="panel" aria-labelledby="incidents-heading">
     <div class="panel-head"><h2 class="context-title" id="incidents-heading">Confirmed rail disruptions</h2></div>
     <div class="panel-body">
-      <p class="context-note">National Rail incident reports cover passenger rail. Listings are shown across the network.</p>
+      <p class="context-note">National Rail reports across the passenger network.</p>
       <p class="context-note" id="incidentsStatus" role="status">Checking the incident feed…</p>
       <ul class="context-list" id="incidentsList"></ul>
       <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail disruption updates</a>
@@ -719,236 +522,47 @@
   </aside>
   </div>
 
-  <div class="dashboard-details" data-current-snapshot hidden>
-    <h2 class="detail-label">More performance and network detail</h2>
-    <details id="performanceDetails">
-    <summary class="icon-control" aria-label="Show performance and network detail" data-tooltip="Show performance and network detail">
+  <details class="panel dashboard-details" data-current-snapshot hidden>
+    <summary class="panel-head">
+      <h2 class="context-title">Delay breakdown</h2>
       <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron"></use></svg>
     </summary>
     <div class="detail-grid">
-  <!-- Running performance -->
-  <div class="panel" data-current-snapshot hidden>
-    <div class="panel-head">
-      <span class="panel-title">Performance</span>
-      <span class="panel-badge" id="perfTimestamp">--:--:--</span>
-    </div>
-    <div class="panel-body">
-
-      <!-- OTP ring -->
-      <div class="otp-row" data-hide-for="freight">
-        <div class="otp-ring">
-          <svg width="96" height="96" viewBox="0 0 96 96">
-            <circle class="otp-track" cx="48" cy="48" r="38"/>
-            <circle class="otp-arc" id="otpArc" cx="48" cy="48" r="38"
-              stroke-dasharray="238.8" stroke-dashoffset="238.8" stroke="var(--signal)"/>
+      <div>
+        <h3>Delay duration</h3>
+        <div id="distChart"></div>
+        <div class="trend-wrap" data-hide-for="freight">
+          <h3>Passenger timing trend</h3>
+          <p class="trend-stat" id="trendSummary"></p>
+          <svg viewBox="0 0 260 52" preserveAspectRatio="none" aria-hidden="true" id="trendChart" hidden>
+            <polygon id="trendFill" fill="rgba(217,255,67,0.07)" points=""/>
+            <polyline id="trendLine" fill="none" stroke="var(--signal)" stroke-width="1.5"
+              stroke-linejoin="round" stroke-linecap="round" points=""/>
           </svg>
-          <div class="otp-center">
-            <span class="otp-pct" id="otpPct">—</span>
-            <span class="otp-sub">T-3</span>
-          </div>
-        </div>
-        <div class="status-grid">
-          <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.04em;margin-bottom:2px">passenger services ≤3 min late</div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--green)"></span>
-            <span class="status-label">On Time (&lt;1 min)</span>
-            <span class="status-val" id="cntOnTime" style="color:var(--green)">0</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--blue)"></span>
-            <span class="status-label">Early</span>
-            <span class="status-val" id="cntEarly" style="color:var(--blue)">0</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--signal)"></span>
-            <span class="status-label">T-3 zone (1–3 min late)</span>
-            <span class="status-val" id="cntPPMZone" style="color:var(--signal)">0</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--amber)"></span>
-            <span class="status-label">Late &gt;3 min (fails T-3)</span>
-            <span class="status-val" id="cntLate" style="color:var(--amber)">0</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--red)"></span>
-            <span class="status-label">Severely late (&gt;15 min)</span>
-            <span class="status-val" id="cntCaSL" style="color:var(--red)">0</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--text-3)"></span>
-            <span class="status-label">No TRUST data</span>
-            <span class="status-val" id="cntNoData" style="color:var(--text-3)">0</span>
-          </div>
         </div>
       </div>
-
-      <!-- Delay distribution -->
-      <div class="section-head">Delay distribution (late trains)</div>
-      <div id="distChart"></div>
-
-      <!-- Session trend -->
-      <div class="section-head" data-hide-for="freight">Session T-3 trend</div>
-      <div class="trend-wrap" data-hide-for="freight">
-        <svg viewBox="0 0 260 52" preserveAspectRatio="none">
-          <polygon id="trendFill" fill="rgba(217,255,67,0.07)" stroke="none" points=""/>
-          <polyline id="trendLine" fill="none" stroke="var(--signal)" stroke-width="1.5"
-            stroke-linejoin="round" stroke-linecap="round" points=""/>
-        </svg>
-      </div>
-      <div class="trend-stat" data-hide-for="freight">
-        <span class="trend-stat-label">First sample</span>
-        <span style="display:flex;align-items:baseline;gap:4px">
-          <span class="trend-stat-val" id="trendFirst">—</span>
-          <span class="trend-stat-arrow">→</span>
-          <span class="trend-stat-val" id="trendLast">—</span>
-        </span>
-        <span class="trend-stat-label">Now</span>
-      </div>
-      <div data-hide-for="freight" style="margin-top:10px;display:flex;flex-direction:column;gap:3px">
-        <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Data notes · CP7</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">T-3</span> 3 min threshold · last TRUST report point</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">On Time</span> &lt;1 min · supplementary measure</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> TRUST 0002 · since feed bridge started</div>
-      </div>
-
-      <!-- Freight performance -->
-      <div data-hide-for="passenger">
-      <div class="section-head" style="margin-top:14px">Freight Performance</div>
-
-      <!-- FDM ring -->
-      <div style="display:flex;align-items:center;gap:16px;padding:10px 0 6px">
-        <svg width="80" height="80" viewBox="0 0 80 80" style="flex-shrink:0">
-          <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
-          <circle id="fdmArc" cx="40" cy="40" r="34" fill="none" stroke="var(--green)"
-            stroke-width="8" stroke-linecap="round"
-            stroke-dasharray="213.6" stroke-dashoffset="213.6"
-            transform="rotate(-90 40 40)" style="transition:stroke-dashoffset .6s,stroke .4s"/>
-          <text x="40" y="37" text-anchor="middle" fill="var(--text)"
-            font-family="var(--mono)" font-size="14" font-weight="600" id="fdmPct">—</text>
-          <text x="40" y="50" text-anchor="middle" fill="var(--text-3)"
-            font-family="var(--mono)" font-size="8">FDM</text>
-        </svg>
-        <div style="flex:1;display:flex;flex-direction:column;gap:5px">
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--green)"></span>
-            <span class="status-label">On time / early</span>
-            <span class="status-val" id="frtOnTime" style="color:var(--green)">—</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--signal)"></span>
-            <span class="status-label">Late ≤15 min (FDM pass)</span>
-            <span class="status-val" id="frtLateT15" style="color:var(--signal)">—</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--red)"></span>
-            <span class="status-label">Late &gt;15 min (FDM fail)</span>
-            <span class="status-val" id="frtOver15" style="color:var(--red)">—</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--amber)"></span>
-            <span class="status-label">Cancelled in tracked snapshot</span>
-            <span class="status-val" id="frtCancelled" style="color:var(--amber)">—</span>
-          </div>
-          <div class="status-row">
-            <span class="status-dot" style="background:var(--text-3)"></span>
-            <span class="status-label">No TRUST data</span>
-            <span class="status-val" id="frtNoData" style="color:var(--text-3)">—</span>
-          </div>
+      <div>
+        <h3 id="control-areas-heading">Most delayed control areas</h3>
+        <div class="table-wrap" role="region" aria-labelledby="control-areas-heading" tabindex="0">
+          <table class="delay-table control-area-table">
+            <thead><tr><th scope="col">Control area</th><th scope="col">Delayed</th><th scope="col">Delay minutes</th></tr></thead>
+            <tbody id="controlAreaDelays"></tbody>
+          </table>
         </div>
       </div>
-
-      <div class="status-grid" style="margin-top:2px">
-        <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.04em;margin-bottom:4px">freight delay minute review (late trains only)</div>
-        <div class="status-row">
-          <span class="status-label">Total delay minutes</span>
-          <span class="status-val" id="frtTotalDelay">—</span>
-        </div>
-        <div class="status-row">
-          <span class="status-label">Avg delay per late train</span>
-          <span class="status-val" id="frtAvgDelay">—</span>
-        </div>
-        <div class="status-row">
-          <span class="status-label">Trains with TRUST data</span>
-          <span class="status-val" id="frtWithTrust">—</span>
-        </div>
-      </div>
-
-      <div style="margin-top:8px;display:flex;flex-direction:column;gap:3px">
-        <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Data notes · Freight</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">FDM</span> all-cause · TRUST carries no delay attribution</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">vs official</span> ORR excludes operator-caused delays from failures</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">denominator</span> trains with TRUST data only · unreported excluded</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> Freight trains marked cancelled in the snapshot</div>
-      </div>
-      </div>
-
     </div>
-  </div>
-
-  <!-- Network statistics -->
-  <div class="panel" data-current-snapshot hidden>
-    <div class="panel-head">
-      <span class="panel-title">Network Statistics</span>
-    </div>
-    <div class="panel-body">
-
-      <!-- Zone detail — shown when exactly one zone is selected -->
-      <div id="zoneDetail" hidden style="margin-top:0">
-        <div class="section-head" style="margin-top:0;border-top:none;padding-top:0" id="zoneDetailHead"></div>
-        <div id="zoneDetailBody"></div>
-      </div>
-
-      <div class="section-head" id="snapHead">Network snapshot</div>
-      <div class="net-snap">
-        <div class="snap-tile">
-          <span class="snap-val" id="snapTrains">—</span>
-          <span class="snap-label">Active trains</span>
-        </div>
-        <div class="snap-tile">
-          <span class="snap-val" id="snapAreas">—</span>
-          <span class="snap-label">TD areas</span>
-        </div>
-        <div class="snap-tile">
-          <span class="snap-val" id="snapLate">—</span>
-          <span class="snap-label">Late trains</span>
-        </div>
-        <div class="snap-tile">
-          <span class="snap-val" id="snapDensity">—</span>
-          <span class="snap-label">Trains / area</span>
-        </div>
-      </div>
-
-      <div class="section-head">Zone Congestion</div>
-      <div id="congestionList"><div class="empty-msg">Waiting…</div></div>
-
-      <div class="section-head">Congestion Clusters</div>
-      <div id="clusterList"><div class="empty-msg">Waiting…</div></div>
-
-      <div class="section-head">Active control areas</div>
-      <div id="corridorList"><div class="empty-msg">Waiting…</div></div>
-
-      <div class="section-head">Delay hotspots</div>
-      <div id="hotspotList"><div class="empty-msg">Waiting…</div></div>
-
-      <div class="section-head">Service type performance</div>
-      <div id="typeList"><div class="empty-msg">Waiting…</div></div>
-    </div>
-  </div>
-
-    </div>
-    </details>
-  </div>
+  </details>
 </div>
 </main>
 
 <script>
 'use strict';
 
+const feedMode = new URLSearchParams(location.search).get('feed');
 const WS_URL = (() => {
   const h = location.hostname;
-  const q = new URLSearchParams(location.search).get('feed');
-  if (q === 'mock') return 'ws://localhost:3001';
-  if (q === 'live') return 'wss://railinsights-site-5jfi.onrender.com';
+  if (feedMode === 'mock') return 'ws://localhost:3001';
+  if (feedMode === 'live') return 'wss://railinsights-site-5jfi.onrender.com';
   if (h === 'localhost' || h === '127.0.0.1' || h === '') return 'ws://localhost:3000';
   return 'wss://railinsights-site-5jfi.onrender.com';
 })();
@@ -1062,23 +676,25 @@ const ZONES = [
 const TD_TO_ZONE = {};
 for (const z of ZONES) for (const td of z.tds) if (!TD_TO_ZONE[td]) TD_TO_ZONE[td] = z.id;
 
-const TYPE_CFG = {
-  express:   { label: 'Express Passenger',    color: '#0f52ba' },
-  passenger: { label: 'Stopping Passenger',   color: '#0891b2' },
-  ecs:       { label: 'Empty Coaching Stock', color: '#7c3aed' },
-  loco:      { label: 'Light Loco',           color: '#d97706' },
-  freight:   { label: 'Freight',              color: '#059669' },
-  special:   { label: 'Special / Other',      color: '#6b7280' },
+const TYPE_LABELS = {
+  express: 'Express Passenger',
+  passenger: 'Stopping Passenger',
+  ecs: 'Empty Coaching Stock',
+  loco: 'Light Loco',
+  freight: 'Freight',
+  special: 'Special / Other',
 };
-// CP7 T-3 is a passenger-only regulatory metric
 const PAX_TYPES = new Set(['express', 'passenger']);
-
+const TIMING_SERVICES = [
+  { type: 'passenger', name: 'Passenger', threshold: 3 },
+  { type: 'freight', name: 'Freight', threshold: 15 },
+];
 const DIST_BANDS = [
-  { label: '1-2m',   min: 1,  max: 2,   color: '#f59e0b' },
-  { label: '3-5m',   min: 3,  max: 5,   color: '#f97316' },
-  { label: '6-10m',  min: 6,  max: 10,  color: '#ef4444' },
-  { label: '11-20m', min: 11, max: 20,  color: '#dc2626' },
-  { label: '>20m',   min: 21, max: Infinity, color: '#991b1b' },
+  { label: '1–2 min', max: 2, color: '#f59e0b' },
+  { label: '3–5 min', max: 5, color: '#f97316' },
+  { label: '6–10 min', max: 10, color: '#ef4444' },
+  { label: '11–20 min', max: 20, color: '#dc2626' },
+  { label: '>20 min', max: Infinity, color: '#b91c1c' },
 ];
 
 const SNAPSHOT_MAX_AGE = 60_000;
@@ -1155,12 +771,6 @@ function updateIconControl(control, label, description, icon) {
 const wallboardButton = document.getElementById('wallboardBtn');
 const fullscreenButton = document.getElementById('fullscreenBtn');
 const displayStatus = document.getElementById('displayStatus');
-const performanceDetails = document.getElementById('performanceDetails');
-performanceDetails.addEventListener('toggle', () => {
-  const label = (performanceDetails.open ? 'Hide' : 'Show') + ' performance and network detail';
-  updateIconControl(performanceDetails.querySelector('summary'), label, label);
-});
-
 function setWallboard(enabled) {
   document.body.classList.toggle('wallboard', enabled);
   wallboardButton.setAttribute('aria-pressed', String(enabled));
@@ -1258,19 +868,6 @@ document.getElementById('sortBtns').addEventListener('click', e => {
   refresh();
 });
 
-// ── Corridor list click → select zone ──────────────────────────────
-document.getElementById('corridorList').addEventListener('click', e => {
-  const row = e.target.closest('[data-td]');
-  if (!row) return;
-  const td  = row.dataset.td;
-  const zid = TD_TO_ZONE[td];
-  if (!zid) return;
-  if (selectedZones.has(zid)) selectedZones.delete(zid);
-  else { selectedZones.clear(); selectedZones.add(zid); }
-  refresh();
-  renderWeather();
-});
-
 // ── Feed state ─────────────────────────────────────────────────────
 function updateFeed(now) {
   const age = lastSnapshotAt === null ? null : now - lastSnapshotAt;
@@ -1317,126 +914,66 @@ function reportAgeText(timestamp, now) {
 }
 
 // ── Compute ────────────────────────────────────────────────────────
-function compute(serviceEntries, scopedEntries) {
-  const runningEntries = serviceEntries.filter(([, train]) => !train.cancelled);
-  const allTrains = runningEntries.map(([, train]) => train);
+function isReportedLate(train) {
+  return !train.cancelled && train.delayStatus === 'LATE' && Number.isFinite(train.delay) && train.delay > 0;
+}
 
-  // Region chips reflect the service type across all regions.
-  const zoneStats = {};
-  for (const z of ZONES) zoneStats[z.id] = { total: 0, withTrust: 0, late: 0, lateT3: 0, totalDelay: 0,
-    paxWithTrust: 0, paxLate: 0, paxLateT3: 0, frtWithTrust: 0, frtWithin15: 0 };
-  for (const t of allTrains) {
-    const zid = t.td ? TD_TO_ZONE[t.td] : null;
-    if (!zid) continue;
-    const isPax = PAX_TYPES.has(t.type);
-    const isFreight = t.type === 'freight';
-    zoneStats[zid].total++;
-    if (t.delayStatus === 'LATE') {
-      const m = typeof t.delay === 'number' ? Math.abs(t.delay) : 0;
-      zoneStats[zid].withTrust++;
-      zoneStats[zid].late++;
-      if (m <= 3) zoneStats[zid].lateT3++;
-      zoneStats[zid].totalDelay += m;
-      if (isPax) { zoneStats[zid].paxWithTrust++; zoneStats[zid].paxLate++; if (m <= 3) zoneStats[zid].paxLateT3++; }
-      if (isFreight) { zoneStats[zid].frtWithTrust++; if (m <= 15) zoneStats[zid].frtWithin15++; }
-    } else if (t.delayStatus === 'EARLY' || t.delayStatus === 'ON TIME') {
-      zoneStats[zid].withTrust++;
-      if (isPax) zoneStats[zid].paxWithTrust++;
-      if (isFreight) { zoneStats[zid].frtWithTrust++; zoneStats[zid].frtWithin15++; }
-    }
-  }
-
-  // Apply zone filter for all other metrics
-  const trains = scopedEntries.filter(([, train]) => !train.cancelled).map(([, train]) => train);
-
-  const total  = trains.length;
-  let late = 0, onTime = 0, early = 0, noData = 0;
-  let lateT3Zone = 0, lateOver3 = 0, severeCount = 0;
-  let totalDelayMins = 0;
-  // CP7 T-3: passenger services only
-  let paxWithTrust = 0, paxLateT3 = 0, paxLate = 0, paxOnTime = 0, paxEarly = 0;
-  // Freight performance metrics
-  let frtWithTrust = 0, frtOnTime = 0, frtLateT15 = 0, frtLateOver15 = 0;
-  const frtCancelled = scopedEntries.filter(([, train]) => train.cancelled && train.type === 'freight').length;
-  let frtTotalDelay = 0, frtLate = 0, frtNoData = 0;
-  const bands = DIST_BANDS.map(() => 0);
-  const areas     = new Map();
-  const lateAreas = new Map();
-  const hotspots  = new Map();
-  const typeCounts = {}, typeLate = {};
-
-  for (const t of trains) {
-    const isPax = PAX_TYPES.has(t.type);
-    typeCounts[t.type] = (typeCounts[t.type] || 0) + 1;
-    if (t.td) areas.set(t.td, (areas.get(t.td) || 0) + 1);
-
-    if (t.delayStatus === 'LATE') {
-      late++;
-      const m = typeof t.delay === 'number' ? Math.abs(t.delay) : 0;
-      totalDelayMins += m;
-      if (m <= 3)  lateT3Zone++;
-      else         lateOver3++;
-      if (m > 15)  severeCount++;
-      for (let i = 0; i < DIST_BANDS.length; i++) {
-        if (m >= DIST_BANDS[i].min && m <= DIST_BANDS[i].max) { bands[i]++; break; }
-      }
-      typeLate[t.type] = (typeLate[t.type] || 0) + 1;
-      if (t.td) lateAreas.set(t.td, (lateAreas.get(t.td) || 0) + 1);
-      const locKey = t.name || (t.td ? `${t.td}` : null);
-      if (locKey) {
-        const h = hotspots.get(locKey) || { count: 0, totalDelay: 0 };
-        h.count++;
-        h.totalDelay += m;
-        hotspots.set(locKey, h);
-      }
-      if (isPax) { paxWithTrust++; paxLate++; if (m <= 3) paxLateT3++; }
-      if (t.type === 'freight') { frtWithTrust++; frtLate++; frtTotalDelay += m; if (m <= 15) frtLateT15++; else frtLateOver15++; }
-    } else if (t.delayStatus === 'EARLY')  { early++;  if (isPax) { paxWithTrust++; paxEarly++; } if (t.type === 'freight') { frtWithTrust++; frtOnTime++; } }
-    else if (t.delayStatus === 'ON TIME')  { onTime++; if (isPax) { paxWithTrust++; paxOnTime++; } if (t.type === 'freight') { frtWithTrust++; frtOnTime++; } }
-    else                                    { noData++; if (t.type === 'freight') frtNoData++; }
-  }
-
-  const withTrust = late + onTime + early;
-  // T-3 uses passenger-only denominator (CP7 regulatory scope)
-  const t3Count = paxOnTime + paxEarly + paxLateT3;
-  const t3Pct   = paxWithTrust > 0 ? Math.round(t3Count / paxWithTrust * 100) : null;
-  const rtPct   = withTrust > 0 ? Math.round(onTime / withTrust * 100) : null;
-  const avgDelay = late > 0 ? (totalDelayMins / late).toFixed(1) : null;
-  const coverage = total > 0 ? Math.round(withTrust / total * 100) : 0;
-
-  // FDM: freight within 15 min (on time + early + late ≤15 min)
-  const fdmCount = frtOnTime + frtLateT15;
-  const fdmPct   = frtWithTrust > 0 ? Math.round(fdmCount / frtWithTrust * 100) : null;
-  const frtAvgDelay = frtLate > 0 ? (frtTotalDelay / frtLate).toFixed(1) : null;
-
-  // Congestion clusters: TD areas with ≥3 simultaneous late trains
-  const clusters = [...lateAreas.entries()]
-    .filter(([, n]) => n >= 3)
-    .map(([td, n]) => {
-      const lateEntries = runningEntries
-        .filter(([, t]) => t.td === td && t.delayStatus === 'LATE');
-      const tdDelay = lateEntries.reduce((s, [, t]) => s + Math.abs(t.delay || 0), 0);
-      return {
-        td, count: n,
-        avgDelay: n > 0 ? (tdDelay / n).toFixed(1) : '—',
-        trains: lateEntries
-          .sort((a, b) => Math.abs(b[1].delay || 0) - Math.abs(a[1].delay || 0))
-          .map(([hc, t]) => ({ hc, uid: t.uid || null, serviceCode: t.serviceCode || null, delay: Math.abs(t.delay || 0) })),
-      };
-    })
-    .sort((a, b) => b.count - a.count);
-
+function newTimingStats() {
   return {
-    total, late, onTime, early, noData, lateT3Zone, lateOver3, severeCount,
-    t3Count, t3Pct, rtPct, withTrust, paxWithTrust, paxLate,
-    totalDelayMins: Math.round(totalDelayMins), avgDelay, coverage,
-    bands, areas, lateAreas, hotspots, zoneStats, typeCounts, typeLate,
-    fdmPct, fdmCount, frtWithTrust, frtOnTime, frtLateT15, frtCancelled, frtTotalDelay: Math.round(frtTotalDelay), frtAvgDelay, frtLate, frtLateOver15, frtNoData,
-    clusters,
+    tracked: 0, timed: 0, late: 0, onTime: 0,
+    passenger: { tracked: 0, timed: 0, within: 0 },
+    freight: { tracked: 0, timed: 0, within: 0 },
   };
 }
 
-// ── Render ─────────────────────────────────────────────────────────
+function recordTiming(stats, train, late) {
+  stats.tracked++;
+  const service = TIMING_SERVICES.find(({ type }) =>
+    type === 'passenger' ? PAX_TYPES.has(train.type) : train.type === type);
+  if (service) stats[service.type].tracked++;
+  if (!late && train.delayStatus !== 'ON TIME' && train.delayStatus !== 'EARLY') return;
+
+  stats.timed++;
+  if (late) stats.late++;
+  if (train.delayStatus === 'ON TIME') stats.onTime++;
+  if (service) {
+    stats[service.type].timed++;
+    if (!late || train.delay <= service.threshold) stats[service.type].within++;
+  }
+}
+
+function compute(serviceEntries) {
+  const scoped = newTimingStats();
+  const regions = new Map(ZONES.map(zone => [zone.id, newTimingStats()]));
+  const delayed = [];
+  const bands = DIST_BANDS.map(() => 0);
+  const areas = new Map();
+  let delayMinutes = 0;
+
+  for (const [headcode, train] of serviceEntries) {
+    if (train.cancelled) continue;
+    const late = isReportedLate(train);
+    const region = regions.get(TD_TO_ZONE[train.td]);
+    if (region) recordTiming(region, train, late);
+    if (!inSelectedZones(train)) continue;
+
+    recordTiming(scoped, train, late);
+    if (!late) continue;
+
+    delayed.push([headcode, train]);
+    delayMinutes += train.delay;
+    bands[DIST_BANDS.findIndex(band => train.delay <= band.max)]++;
+    if (train.td) {
+      const area = areas.get(train.td) || { late: 0, delayMinutes: 0 };
+      area.late++;
+      area.delayMinutes += train.delay;
+      areas.set(train.td, area);
+    }
+  }
+
+  return { scoped, regions, delayed, delayMinutes, bands, areas };
+}
+
 function refresh() {
   const now = Date.now();
   const current = updateFeed(now);
@@ -1444,299 +981,90 @@ function refresh() {
   for (const section of document.querySelectorAll('[data-hide-for]')) {
     section.hidden = section.dataset.hideFor === selectedService;
   }
-  set('kpiCaSL', current ? cancelCounts?.[selectedService] ?? '—' : '—');
-  set('cancelScope', current && cancelCounts === null ? 'Requires the updated feed bridge'
-    : 'All regions · since feed bridge started');
+
+  const cancellations = current ? cancelCounts?.[selectedService] : undefined;
+  set('kpiCaSL', cancellations ?? '—');
+  document.getElementById('kpiCaSL').classList.toggle('bad', cancellations > 0);
+  set('cancelScope', current && cancellations === undefined ? 'Unavailable from this feed'
+    : 'All regions · current feed session');
+
   if (!current) {
-    for (const id of ['kpiPPM', 'kpiDelayMins', 'kpiCancelled', 'kpiCoverage']) set(id, '—');
-    document.getElementById('zoneBar').textContent = 'Waiting for current observations.';
-    document.getElementById('zbClear').hidden = true;
+    for (const id of ['kpiPPM', 'kpiAverageDelay', 'kpiCoverage']) set(id, '—');
+    set('delayScope', 'Per delayed service');
     set('coverageScope', 'Trains with timing data');
+    set('zoneBar', 'Waiting for train data…');
+    document.getElementById('zbClear').hidden = true;
     renderDelayedServices(now);
     return;
   }
 
-  const serviceEntries = Object.entries(trainData).filter(([, train]) => matchesServiceType(train));
-  const scopedEntries = serviceEntries.filter(([, train]) => inSelectedZones(train));
-  const c = compute(serviceEntries, scopedEntries);
-  renderComparison(c);
+  const entries = Object.entries(trainData).filter(([, train]) => matchesServiceType(train));
+  const metrics = compute(entries);
+  const { scoped, delayMinutes, delayed } = metrics;
+  set('kpiPPM', formatPercentage(scoped.onTime, scoped.timed));
+  set('kpiAverageDelay', scoped.late ? (delayMinutes / scoped.late).toFixed(1) + ' min' : '—');
+  set('delayScope', scoped.timed ? Math.round(delayMinutes).toLocaleString('en-GB') + ' min total' : 'Per delayed service');
+  set('kpiCoverage', formatPercentage(scoped.timed, scoped.tracked));
+  set('coverageScope', scoped.tracked ? scoped.timed + ' of ' + scoped.tracked + ' trains' : 'No tracked trains in this view');
 
-  // KPIs
-  set('kpiPPM',       c.rtPct !== null ? c.rtPct + '%' : '—');
-  set('kpiDelayMins', c.withTrust > 0 ? c.totalDelayMins : '—');
-  set('kpiCancelled', c.avgDelay !== null ? c.avgDelay + ' min' : '—');
-  set('kpiCoverage',  c.total > 0 ? c.coverage + '%' : '—');
-  set('coverageScope', c.total > 0 ? c.withTrust + ' of ' + c.total + ' trains with timing data' : 'No tracked trains in this view');
-  set('perfTimestamp', formatTime(lastSnapshotAt));
+  const activeRegions = ZONES.filter(zone => metrics.regions.get(zone.id).tracked || selectedZones.has(zone.id));
+  renderRegionFilters(activeRegions);
+  renderComparison(scoped, metrics.regions, activeRegions);
+  renderDelayedServices(now, delayed, scoped.tracked);
+  renderDelayBreakdown(metrics);
+}
 
-  // On Time — informational, no threshold colour
-  const ppmEl = document.getElementById('kpiPPM');
-  if (ppmEl) ppmEl.className = 'kpi-val';
+function renderRegionFilters(regions) {
+  const bar = document.getElementById('zoneBar');
+  const prevScroll = bar.scrollLeft;
+  const focusedRegion = bar.contains(document.activeElement) ? document.activeElement.dataset.zoneId : null;
+  const markup = regions.length ? [...regions].sort((a, b) => a.name.localeCompare(b.name)).map(zone => {
+    const selected = selectedZones.has(zone.id);
+    const action = (selected ? 'Deselect ' : 'Select ') + zone.name;
+    return `<button class="icon-control zb-chip" type="button" data-zone-id="${zone.id}"
+      aria-pressed="${selected}" style="--zone-colour:${zone.color}" aria-label="${esc(action)}" data-tooltip="${esc(action)}">
+      <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-region"></use></svg>
+      <span>${esc(zone.name)}</span>
+    </button>`;
+  }).join('') : '<div class="empty-msg">No active regions for this service type.</div>';
 
-  // T-3 ring (CP7 primary)
-  const CIRC = 2 * Math.PI * 38;
-  const pct  = c.t3Pct ?? 0;
-  const arc  = document.getElementById('otpArc');
-  arc.style.strokeDashoffset = (CIRC - (pct / 100) * CIRC).toFixed(1);
-  arc.style.stroke = pct >= 84 ? 'var(--green)' : pct >= 80 ? 'var(--amber)' : 'var(--red)';
-  set('otpPct', c.t3Pct !== null ? c.t3Pct + '%' : '—');
+  if (bar.innerHTML !== markup) {
+    bar.innerHTML = markup;
+    bar.scrollLeft = prevScroll;
+    if (focusedRegion) bar.querySelector(`[data-zone-id="${CSS.escape(focusedRegion)}"]`)?.focus({ preventScroll: true });
+  }
+  document.getElementById('zbClear').hidden = !selectedZones.size;
+}
 
-  // FDM ring
-  const FDM_CIRC = 2 * Math.PI * 34;
-  const fdmPct   = c.fdmPct ?? 0;
-  const fdmArc   = document.getElementById('fdmArc');
-  fdmArc.style.strokeDashoffset = (FDM_CIRC - (fdmPct / 100) * FDM_CIRC).toFixed(1);
-  fdmArc.style.stroke = fdmPct >= 90 ? 'var(--green)' : fdmPct >= 80 ? 'var(--amber)' : c.fdmPct !== null ? 'var(--red)' : 'rgba(255,255,255,0.06)';
-  set('fdmPct',    c.fdmPct !== null ? c.fdmPct + '%' : '—');
-  set('frtOnTime', c.frtWithTrust > 0 ? c.frtOnTime : '—');
-  set('frtLateT15', c.frtWithTrust > 0 ? c.frtLateT15 : '—');
-  set('frtOver15', c.frtWithTrust > 0 ? c.frtLateOver15 : '—');
-  set('frtCancelled', c.frtCancelled > 0 ? c.frtCancelled : '0');
-  set('frtTotalDelay', c.frtTotalDelay > 0 ? c.frtTotalDelay + ' min' : '—');
-  set('frtAvgDelay',   c.frtAvgDelay !== null ? c.frtAvgDelay + ' min' : '—');
-  set('frtWithTrust',  c.frtWithTrust > 0 ? c.frtWithTrust : '—');
-  set('frtNoData',     c.frtNoData > 0 ? c.frtNoData : '0');
-
-  // Status counts
-  set('cntOnTime',  c.onTime);
-  set('cntEarly',   c.early);
-  set('cntPPMZone', c.lateT3Zone);
-  set('cntLate',    c.lateOver3);
-  set('cntCaSL',    c.severeCount);
-  set('cntNoData',  c.noData);
-
-  // Delay distribution
-  const maxBand = Math.max(...c.bands, 1);
-  document.getElementById('distChart').innerHTML = DIST_BANDS.map((b, i) =>
+function renderDelayBreakdown({ scoped, bands, areas }) {
+  const maxBand = Math.max(...bands, 1);
+  document.getElementById('distChart').innerHTML = scoped.late ? DIST_BANDS.map((band, i) =>
     `<div class="dist-row">
-      <span class="dist-label">${b.label}</span>
-      <div class="dist-track"><div class="dist-fill" style="width:${Math.round(c.bands[i]/maxBand*100)}%;background:${b.color}"></div></div>
-      <span class="dist-count">${c.bands[i]}</span>
+      <span class="dist-label">${band.label}</span>
+      <div class="dist-track" aria-hidden="true"><div class="dist-fill" style="width:${bands[i] / maxBand * 100}%;background:${band.color}"></div></div>
+      <span class="dist-count">${bands[i]}</span>
     </div>`
-  ).join('');
+  ).join('') : '<p class="context-note">No delayed services in this view.</p>';
 
-  // T-3 trend
+  const topAreas = [...areas].sort(([codeA, a], [codeB, b]) =>
+    b.delayMinutes - a.delayMinutes || b.late - a.late || codeA.localeCompare(codeB)).slice(0, 8);
+  document.getElementById('controlAreaDelays').innerHTML = topAreas.length ? topAreas.map(([td, area]) =>
+    `<tr><th scope="row">${esc(TD_NAMES[td] || td)}${TD_NAMES[td] ? ' <small class="delay-detail">' + esc(td) + '</small>' : ''}</th>
+      <td>${area.late}</td><td>${Math.round(area.delayMinutes).toLocaleString('en-GB')}</td></tr>`
+  ).join('') : '<tr><td class="empty-msg" colspan="3">No reported delays with a control area.</td></tr>';
+
   const scope = [selectedService, ...[...selectedZones].sort()].join(':');
   if (scope !== trendScope) {
     trendScope = scope;
     lastTrendSampleAt = null;
     otpHistory.length = 0;
   }
-  if (c.t3Pct !== null && (lastTrendSampleAt === null || lastSnapshotAt - lastTrendSampleAt >= 10_000)) {
+  if (scoped.passenger.timed && (lastTrendSampleAt === null || lastSnapshotAt - lastTrendSampleAt >= 10_000)) {
     lastTrendSampleAt = lastSnapshotAt;
-    otpHistory.push(c.t3Pct);
+    otpHistory.push(Math.round(scoped.passenger.within / scoped.passenger.timed * 100));
     if (otpHistory.length > 80) otpHistory.shift();
   }
   renderTrend();
-
-  renderDelayedServices(now, scopedEntries);
-
-  // Network snapshot
-  set('snapTrains',   c.total || '—');
-  set('snapAreas',    c.areas.size || '—');
-  set('snapLate',     c.late > 0 ? `${c.late} (${Math.round(c.late / Math.max(c.total, 1) * 100)}%)` : '0');
-  set('snapDensity',  c.areas.size > 0 ? (c.total / c.areas.size).toFixed(1) : '—');
-
-  // Zone detail panel
-  const zoneDetailEl  = document.getElementById('zoneDetail');
-  const snapHeadEl    = document.getElementById('snapHead');
-  if (selectedZones.size === 1) {
-    const zid  = [...selectedZones][0];
-    const zone = ZONES.find(z => z.id === zid);
-    const zs   = c.zoneStats[zid];
-    const t3   = zs.paxWithTrust > 0
-      ? Math.round((zs.paxWithTrust - zs.paxLate + zs.paxLateT3) / zs.paxWithTrust * 100)
-      : null;
-    const t3Color = t3 === null ? 'var(--text-3)' : t3 >= 84 ? 'var(--green)' : t3 >= 80 ? 'var(--amber)' : 'var(--red)';
-
-    document.getElementById('zoneDetailHead').innerHTML =
-      `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${zone.color};margin-right:6px;vertical-align:middle"></span>${esc(zone.name)}`;
-
-    const maxTD = Math.max(...c.areas.values(), 1);
-    const tdRows = [...c.areas.entries()].sort((a, b) => b[1] - a[1]).map(([td, n]) => {
-      const lateN = c.lateAreas.get(td) || 0;
-      const name  = TD_NAMES[td] || '';
-      return `<div class="data-row">
-        <span class="data-code">${esc(td)}</span>
-        ${name ? `<span class="data-label" title="${esc(name)}">${esc(name)}</span>` : '<span class="data-label"></span>'}
-        <div class="data-bar-wrap"><div class="data-bar" style="width:${Math.round(n/maxTD*100)}%;background:${zone.color}88"></div></div>
-        <span class="data-count">${n}</span>
-        <span class="data-late" style="color:${lateN ? 'var(--red)' : 'var(--text-3)'}">${lateN ? lateN + ' late' : '—'}</span>
-      </div>`;
-    }).join('');
-
-    const typeRows = Object.entries(c.typeCounts).sort((a, b) => b[1] - a[1]).map(([type, n]) => {
-      const cfg   = TYPE_CFG[type] || { label: type, color: 'var(--text-3)' };
-      const lateN = c.typeLate[type] || 0;
-      return `<div class="data-row">
-        <span class="data-code" style="color:${cfg.color}">${esc(cfg.label.split(' ')[0])}</span>
-        <span class="data-label">${esc(cfg.label)}</span>
-        <span class="data-count">${n}</span>
-        <span class="data-late" style="color:${lateN ? 'var(--red)' : 'var(--text-3)'}">${lateN ? lateN + ' late' : '—'}</span>
-      </div>`;
-    }).join('');
-
-    document.getElementById('zoneDetailBody').innerHTML = `
-      <div class="zd-stat-bar">
-        <div class="zd-stat"><span class="zd-stat-val">${zs.total}</span><span class="zd-stat-sub">Active trains</span></div>
-        <div class="zd-stat"><span class="zd-stat-val" style="color:${t3Color}">${t3 !== null ? t3 + '%' : '—'}</span><span class="zd-stat-sub">T-3</span></div>
-        <div class="zd-stat"><span class="zd-stat-val" style="color:${zs.late ? 'var(--red)' : 'var(--green)'}">${zs.late}</span><span class="zd-stat-sub">Late</span></div>
-        <div class="zd-stat"><span class="zd-stat-val">${zs.withTrust}</span><span class="zd-stat-sub">With TRUST</span></div>
-      </div>
-      <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">TD areas in zone</div>
-      ${tdRows || '<div class="empty-msg">No data</div>'}
-      <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin:10px 0 4px">Service types</div>
-      ${typeRows || '<div class="empty-msg">No data</div>'}
-    `;
-    zoneDetailEl.hidden = false;
-    snapHeadEl.textContent = 'Filtered snapshot';
-  } else {
-    zoneDetailEl.hidden = true;
-    snapHeadEl.textContent = selectedService === 'all' && selectedZones.size === 0 ? 'Network snapshot' : 'Filtered snapshot';
-  }
-
-  // Keep selected regions visible even when they have no trains of this type.
-  const zoneBar = document.getElementById('zoneBar');
-  const prevScroll = zoneBar.scrollLeft;
-  const focusedRegion = zoneBar.contains(document.activeElement) ? document.activeElement.dataset.zoneId : null;
-  const activeZones = ZONES.filter(z => c.zoneStats[z.id].total > 0 || selectedZones.has(z.id))
-    .sort((a, b) => c.zoneStats[b.id].total - c.zoneStats[a.id].total);
-  const hasFilter = selectedZones.size > 0;
-  const regionMarkup = activeZones.length
-    ? activeZones.map(z => {
-        const s  = c.zoneStats[z.id];
-        const lateHtml = s.late ? `<span class="zb-late">${s.late} late</span>` : '';
-        const isSel = selectedZones.has(z.id);
-        const wxAlerts = currentWeather(z.id)?.alerts || [];
-        const wxBadge = wxAlerts.length ? '<span class="zb-wx" title="Local weather flag" aria-label="Local weather flag">⚠</span>' : '';
-        const regionAction = (isSel ? 'Deselect ' : 'Select ') + z.name;
-        return `<div class="zb-chip"${isSel ? ' data-selected' : ''}>
-          <button class="icon-control" type="button" data-zone-id="${z.id}" aria-pressed="${isSel}"
-            style="--zone-colour:${z.color}" aria-label="${esc(regionAction)}" data-tooltip="${esc(regionAction)}">
-            <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-region"></use></svg>
-          </button>
-          <span class="zb-name">${esc(z.name)}</span>
-          <span class="zb-trains">${s.total} trains</span>
-          ${lateHtml}${wxBadge}
-        </div>`;
-      }).join('')
-    : '<div style="font:500 10px var(--mono);color:var(--text-3)">No active regions for this service type.</div>';
-  if (zoneBar.innerHTML !== regionMarkup) {
-    zoneBar.innerHTML = regionMarkup;
-    zoneBar.scrollLeft = prevScroll;
-    if (focusedRegion) zoneBar.querySelector(`[data-zone-id="${CSS.escape(focusedRegion)}"]`)?.focus({ preventScroll: true });
-  }
-  document.getElementById('zbClear').hidden = !hasFilter;
-
-  // Active corridors with late count
-  const topAreas = [...c.areas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const maxArea  = topAreas[0]?.[1] || 1;
-  document.getElementById('corridorList').innerHTML = topAreas.length
-    ? topAreas.map(([td, n]) => {
-        const lateN  = c.lateAreas.get(td) || 0;
-        const name   = TD_NAMES[td] || '';
-        const zid    = TD_TO_ZONE[td];
-        const zone   = zid ? ZONES.find(z => z.id === zid) : null;
-        const isSel  = zid && selectedZones.has(zid);
-        const rowStyle = `cursor:${zone ? 'pointer' : 'default'};${isSel ? `background:${zone.color}12;border-radius:4px;` : ''}`;
-        return `<div class="data-row" data-td="${esc(td)}" style="${rowStyle}">
-          <span class="data-code" style="${zone ? `color:${zone.color}` : ''}">${esc(td)}</span>
-          ${name ? `<span class="data-label" title="${esc(name)}">${esc(name)}</span>` : '<span class="data-label"></span>'}
-          <div class="data-bar-wrap"><div class="data-bar" style="width:${Math.round(n/maxArea*100)}%;background:${zone ? zone.color + '88' : 'var(--signal)'}"></div></div>
-          <span class="data-count">${n}</span>
-          <span class="data-late" style="color:${lateN ? 'var(--red)' : 'var(--text-3)'}">${lateN ? lateN + ' late' : '—'}</span>
-        </div>`;
-      }).join('')
-    : '<div class="empty-msg">Waiting…</div>';
-
-  // Delay hotspots — top locations by total delay minutes
-  const topHot = [...c.hotspots.entries()]
-    .sort((a, b) => b[1].totalDelay - a[1].totalDelay)
-    .slice(0, 8);
-  const maxHot = topHot[0]?.[1].totalDelay || 1;
-  document.getElementById('hotspotList').innerHTML = topHot.length
-    ? topHot.map(([loc, h]) => `
-        <div class="hot-row">
-          <div class="hot-loc">${esc(loc)}</div>
-          <div class="hot-bar-wrap"><div class="hot-bar" style="width:${Math.round(h.totalDelay/maxHot*100)}%"></div></div>
-          <span class="hot-cnt">${h.count}</span>
-          <span class="hot-mins">${h.totalDelay}m</span>
-        </div>`).join('')
-    : '<div class="empty-msg">No delays recorded</div>';
-
-  // Service type performance
-  const typeRows = Object.entries(TYPE_CFG).filter(([k]) => c.typeCounts[k]);
-  document.getElementById('typeList').innerHTML = typeRows.length
-    ? typeRows.map(([k, cfg]) => {
-        const count    = c.typeCounts[k] || 0;
-        const lateN    = c.typeLate[k] || 0;
-        const latePct  = count > 0 ? Math.round(lateN / count * 100) : 0;
-        return `<div class="data-row">
-          <span class="data-code" style="background:${cfg.color};color:#fff;border-color:${cfg.color}">${esc(cfg.label.split(' ')[0])}</span>
-          <span class="data-label">${esc(cfg.label)}</span>
-          <span class="data-count">${count}</span>
-          <span class="data-late" style="color:${lateN ? 'var(--red)' : 'var(--text-3)'}">${lateN ? lateN + ' late' : 'OK'}</span>
-        </div>`;
-      }).join('')
-    : '<div class="empty-msg">Waiting…</div>';
-
-  // Zone congestion ranking — mean delay per active train (late% × avg delay)
-  const zoneCongest = ZONES
-    .map(z => {
-      const s = c.zoneStats[z.id];
-      const score = s.total > 0 ? s.totalDelay / s.total : 0;
-      return { z, s, score };
-    })
-    .filter(x => x.s.total > 0 && x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
-
-  const maxScore = zoneCongest[0]?.score || 1;
-  document.getElementById('congestionList').innerHTML = zoneCongest.length
-    ? zoneCongest.map(({ z, s, score }) => {
-        const lateRatio = Math.round(s.late / s.total * 100);
-        const avgDel    = s.late > 0 ? (s.totalDelay / s.late).toFixed(0) : '—';
-        const pct       = Math.round(score / maxScore * 100);
-        const barColor  = lateRatio >= 40 ? 'var(--red)' : lateRatio >= 20 ? 'var(--amber)' : 'var(--signal)';
-        const shortName = z.name.replace(/ \(.*\)/, '').split(' ').slice(0, 2).join(' ');
-        return `<div class="congest-row">
-          <span class="congest-dot" style="background:${z.color}"></span>
-          <span class="congest-name" title="${esc(z.name)}">${esc(shortName)}</span>
-          <div class="congest-bar-wrap"><div class="congest-bar" style="width:${pct}%;background:${barColor}"></div></div>
-          <span class="congest-late">${lateRatio}%</span>
-          <span class="congest-avg">${avgDel !== '—' ? avgDel + 'm' : '—'}</span>
-        </div>`;
-      }).join('')
-    : '<div class="empty-msg">No congestion data</div>';
-
-  // Congestion clusters — TD areas with ≥3 simultaneous late trains
-  document.getElementById('clusterList').innerHTML = c.clusters.length
-    ? c.clusters.slice(0, 6).map(({ td, count, avgDelay, trains: cTrains }) => {
-        const name = TD_NAMES[td] || td;
-        const zid  = TD_TO_ZONE[td];
-        const zone = zid ? ZONES.find(z => z.id === zid) : null;
-        const dotColor = zone?.color || 'var(--red)';
-        const pills = cTrains.map(({ hc, uid, serviceCode, delay }) => {
-          const svcId = uid || serviceCode || null;
-          const svcLabel = uid ? 'UID' : serviceCode ? 'TSC' : 'UID';
-          return `<span class="ct-pill">
-            <span class="ct-hc">${esc(hc)}</span>
-            <span class="ct-divider"></span>
-            <span class="ct-uid-label">${svcLabel}</span>
-            <span class="ct-uid">${svcId ? esc(svcId) : '—'}</span>
-            <span class="ct-divider"></span>
-            <span class="ct-delay">+${delay}m</span>
-          </span>`;
-        }).join('');
-        return `<div class="cluster-row">
-          <span class="data-code" style="color:${dotColor};border-color:${dotColor}20">${esc(td)}</span>
-          <span class="cluster-name" title="${esc(name)}">${esc(name)}</span>
-          <span class="cluster-cnt">${count} late</span>
-          <span class="cluster-avg">${avgDelay !== '—' ? '+' + avgDelay + 'm avg' : ''}</span>
-        </div>
-        <div class="cluster-trains">${pills}</div>`;
-      }).join('')
-    : '<div class="empty-msg" style="color:var(--text-3)">No clusters detected</div>';
 }
 
 function inSelectedZones(train) {
@@ -1748,53 +1076,53 @@ function matchesServiceType(train) {
     (selectedService === 'freight' ? train.type === 'freight' : PAX_TYPES.has(train.type));
 }
 
-function formatRatio(count, total) {
-  return total ? Math.round(count / total * 100) + '% (' + count + '/' + total + ')' : '—';
+function formatPercentage(count, total) {
+  return total ? Math.round(count / total * 100) + '%' : '—';
 }
 
-function renderComparison(metrics) {
-  const services = [
-    { type: 'passenger', name: 'Passenger', threshold: 3, within: metrics.t3Count, timed: metrics.paxWithTrust,
-      tracked: (metrics.typeCounts.express || 0) + (metrics.typeCounts.passenger || 0), late: metrics.paxLate },
-    { type: 'freight', name: 'Freight', threshold: 15, within: metrics.fdmCount, timed: metrics.frtWithTrust,
-      tracked: metrics.typeCounts.freight || 0, late: metrics.frtLate },
-  ];
-  document.getElementById('serviceComparison').innerHTML = services
-    .filter(service => selectedService === 'all' || service.type === selectedService)
-    .map(service => `<article class="comparison-card">
-      <h3>${service.name}</h3>
-      <p class="comparison-score">${service.timed ? Math.round(service.within / service.timed * 100) + '%' : '—'}</p>
-      <p class="comparison-threshold">No more than ${service.threshold} min late
-        <small>${service.timed ? service.within + ' of ' + service.timed + ' trains with timing data' : 'No timing data in this view'}</small>
+function renderComparison(scoped, regions, activeRegions) {
+  const services = TIMING_SERVICES.filter(service => selectedService === 'all' || service.type === selectedService);
+  set('comparison-heading', services.length === 1
+    ? services[0].name + ' performance' : 'Passenger and freight performance');
+  document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
+    const { within, timed, tracked } = scoped[type];
+    return `<article class="comparison-card">
+      <h3>${name}</h3>
+      <p class="comparison-score">${formatPercentage(within, timed)}</p>
+      <p class="comparison-threshold">No more than ${threshold} min late
+        <small>${timed ? within + ' of ' + timed + ' timed trains met the threshold' : 'No timing data in this view'}</small>
       </p>
-      <dl>
-        <dt>Timing coverage</dt><dd>${formatRatio(service.timed, service.tracked)}</dd>
-        <dt>Reported late</dt><dd>${service.timed ? service.late : '—'}</dd>
-      </dl>
-    </article>`).join('');
+      <dl><dt>Timing coverage</dt><dd>${formatPercentage(timed, tracked)}</dd></dl>
+    </article>`;
+  }).join('');
 
-  const active = ZONES.filter(zone => metrics.zoneStats[zone.id].total || selectedZones.has(zone.id))
-    .sort((a, b) => metrics.zoneStats[b.id].late - metrics.zoneStats[a.id].late || a.name.localeCompare(b.name));
-  const passenger = selectedService !== 'freight';
-  const freight = selectedService !== 'passenger';
-  document.getElementById('regionComparison').innerHTML = active.map(zone => {
-    const stats = metrics.zoneStats[zone.id];
+  const ranked = [...activeRegions].sort((a, b) =>
+    regions.get(b.id).late - regions.get(a.id).late || a.name.localeCompare(b.name));
+  document.getElementById('regionComparison').innerHTML = ranked.map(zone => {
+    const stats = regions.get(zone.id);
     const selected = selectedZones.has(zone.id);
-    const passengerCell = passenger
-      ? '<td>' + formatRatio(stats.paxWithTrust - stats.paxLate + stats.paxLateT3, stats.paxWithTrust) + '</td>' : '';
-    const freightCell = freight ? '<td>' + formatRatio(stats.frtWithin15, stats.frtWithTrust) + '</td>' : '';
-    return `<tr${selected ? ' data-selected' : ''}><th scope="row">${esc(zone.name)}${selected ? ' <small>(selected)</small>' : ''}</th>
-      <td>${stats.total}</td><td>${formatRatio(stats.withTrust, stats.total)}</td>
-      <td>${stats.withTrust ? stats.late : '—'}</td>${passengerCell}${freightCell}</tr>`;
-  }).join('') || '<tr><td class="empty-msg" colspan="' + (4 + Number(passenger) + Number(freight)) +
+    const cells = services.map(({ type }) => {
+      const { within, timed } = stats[type];
+      return timed ? `<td>${formatPercentage(within, timed)} <small>(${within}/${timed})</small></td>` : '<td>—</td>';
+    }).join('');
+    const coverage = stats.tracked ? `${formatPercentage(stats.timed, stats.tracked)} <small class="delay-detail">${stats.timed} of ${stats.tracked} trains</small>` : '—';
+    return `<tr${selected ? ' data-selected' : ''}>
+      <th scope="row">${esc(zone.name)}${selected ? ' <small class="delay-detail">Selected</small>' : ''}</th>
+      <td>${stats.timed ? stats.late : '—'}</td><td>${coverage}</td>${cells}</tr>`;
+  }).join('') || '<tr><td class="empty-msg" colspan="' + (3 + services.length) +
     '">No regions with tracked trains in this view.</td></tr>';
 }
 
-function renderDelayedServices(now, scopedEntries = null) {
-  const current = scopedEntries !== null;
-  const lateList = current ? scopedEntries
-    .filter(([, train]) => !train.cancelled && train.delayStatus === 'LATE' &&
-      Number.isFinite(train.delay) && train.delay > 0)
+function plotterLink(target, label, title, className = '') {
+  const query = new URLSearchParams(target);
+  if (feedMode === 'mock' || feedMode === 'live') query.set('feed', feedMode);
+  return '<a class="delay-map-link ' + className + '" href="live-trains.html?' +
+    esc(query.toString()) + '" title="' + esc(title) + '">' + esc(label) + '</a>';
+}
+
+function renderDelayedServices(now, delayed = null, tracked = 0) {
+  const current = delayed !== null;
+  const lateList = current ? delayed
     .map(([headcode, train]) => ({ headcode, train, reportedAt: delayReportTimestamp(train, now) }))
     .sort((a, b) => {
       const delayOrder = b.train.delay - a.train.delay;
@@ -1809,45 +1137,66 @@ function renderDelayedServices(now, scopedEntries = null) {
   const list = document.getElementById('delayList');
   if (!lateList.length) {
     const message = !current ? 'Waiting for current train observations.'
-      : !scopedEntries.length ? 'No tracked trains match the selected filters.'
+      : !tracked ? 'No tracked trains match the selected filters.'
       : 'No delayed services with timing data in this view.';
     list.innerHTML = '<tr><td class="empty-msg" colspan="5">' + message + '</td></tr>';
     return;
   }
 
+  const activeLink = document.activeElement;
+  const focusedRow = list.contains(activeLink) ? activeLink.closest('tr')?.dataset.headcode : null;
+  const focusedTrainLink = activeLink?.classList.contains('delay-headcode');
   list.innerHTML = lateList.map(({headcode, train, reportedAt}) => {
-    const type = TYPE_CFG[train.type] || TYPE_CFG.special;
+    const typeLabel = TYPE_LABELS[train.type] || TYPE_LABELS.special;
     const serviceRef = train.uid ? 'UID ' + train.uid : train.serviceCode ? 'TSC ' + train.serviceCode : '';
     const locationRef = [train.td, train.berth].filter(Boolean).join(' / ');
-    const reportTime = reportedAt === null ? '' : '<span class="delay-detail">' + formatTime(reportedAt) + ' UK</span>';
+    const locationName = train.name || 'Unknown location';
+    const locationTarget = {};
+    if (train.td && train.berth) {
+      locationTarget.td = train.td;
+      locationTarget.berth = train.berth;
+    }
+    if (train.name) locationTarget.location = train.name;
+    const locationLink = locationTarget.berth || locationTarget.location
+      ? plotterLink(locationTarget, locationName, 'Show this reported location in Live Train Plotter')
+      : esc(locationName);
+    const reportAge = reportAgeText(reportedAt, now);
+    const reportTime = reportedAt === null ? reportAge
+      : '<time datetime="' + new Date(reportedAt).toISOString() + '" title="' + formatTime(reportedAt) + ' UK">' + reportAge + '</time>';
     const timing = [
       Number.isFinite(train.planned) && train.planned > 0 ? 'Planned ' + formatTime(train.planned) : '',
       Number.isFinite(train.actual) && train.actual > 0 ? 'Actual ' + formatTime(train.actual) : '',
     ].filter(Boolean).join(' · ');
     const event = [train.eventType, train.platform ? 'Platform ' + train.platform : ''].filter(Boolean).join(' · ');
-    return '<tr><th scope="row"><span class="delay-headcode">' + esc(headcode) + '</span>' +
+    return '<tr data-headcode="' + esc(headcode) + '"><th scope="row">' +
+      plotterLink({ train: headcode }, headcode, 'Show this train in Live Train Plotter', 'delay-headcode') +
       (serviceRef ? '<span class="delay-detail">' + esc(serviceRef) + '</span>' : '') +
       '</th><td class="delay-value' + (train.delay > 15 ? ' severe' : '') + '">+' + train.delay + ' min' +
-      '</td><td>' + esc(train.name || 'Unknown location') +
+      '</td><td>' + locationLink +
       (locationRef ? '<span class="delay-detail">' + esc(locationRef) + '</span>' : '') +
-      '</td><td>' + esc(type.label) + (event ? '<span class="delay-detail">' + esc(event) + '</span>' : '') +
-      '</td><td class="delay-age">' + reportAgeText(reportedAt, now) + reportTime +
+      '</td><td>' + esc(typeLabel) + (event ? '<span class="delay-detail">' + esc(event) + '</span>' : '') +
+      '</td><td class="delay-age">' + reportTime +
       (timing ? '<span class="delay-detail">' + timing + '</span>' : '') + '</td></tr>';
   }).join('');
+  if (focusedRow) {
+    const row = Array.from(list.rows).find(row => row.dataset.headcode === focusedRow);
+    const replacement = row?.querySelector(focusedTrainLink ? '.delay-headcode' : 'td .delay-map-link');
+    replacement?.focus({ preventScroll: true });
+  }
 }
 
 function renderTrend() {
   const trendLine = document.getElementById('trendLine');
   const trendFill = document.getElementById('trendFill');
+  const chart = document.getElementById('trendChart');
+  const enoughSamples = otpHistory.length >= 2;
+  chart.toggleAttribute('hidden', !enoughSamples);
   const first = otpHistory.at(0);
   const last = otpHistory.at(-1);
-  set('trendFirst', first === undefined ? '—' : first + '%');
-  set('trendLast', last === undefined ? '—' : last + '%');
-  if (otpHistory.length < 2) {
-    trendLine.setAttribute('points', '');
-    trendFill.setAttribute('points', '');
-    return;
-  }
+  set('trendSummary', enoughSamples ? `No more than 3 min late · ${first}% at first sample, ${last}% latest`
+    : first === undefined ? 'No passenger timing samples in this view.'
+    : 'Waiting for a second passenger timing sample.');
+  if (!enoughSamples) return;
   const W = 260, H = 52, P = 2;
   const min  = Math.max(0,   Math.min(...otpHistory) - 4);
   const max  = Math.min(100, Math.max(...otpHistory) + 4);
@@ -1864,7 +1213,8 @@ function renderTrend() {
 
 function set(id, v) {
   const el = document.getElementById(id);
-  if (el) el.textContent = v;
+  const value = String(v);
+  if (el && el.textContent !== value) el.textContent = value;
 }
 
 function esc(v) {
@@ -2059,7 +1409,7 @@ async function fetchIncidents() {
       : (count > 8 ? 'Showing 8 of ' : '') + count + (count === 1 ? ' active disruption.' : ' active disruptions.'));
   } catch {
     list.replaceChildren();
-    set('incidentsStatus', 'Live incident listings are unavailable here. Check National Rail for confirmed disruptions.');
+    set('incidentsStatus', 'The live incident feed is unavailable.');
   }
 }
 

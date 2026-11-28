@@ -654,6 +654,13 @@
 @keyframes wait-blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
 .map-wait-txt { font: 600 13px var(--font); }
 .map-wait-sub { font: 500 10px var(--mono); color: rgba(255,255,255,0.45); letter-spacing: 0.06em; margin-top: 2px; }
+.plotter-target-status {
+  flex-shrink: 0;
+  padding: 8px 20px;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+  font: 500 12px/1.4 var(--font);
+}
 
 /* Responsive */
 @media (max-width: 900px) {
@@ -732,6 +739,7 @@
   <span style="font:400 10px var(--mono);color:var(--text-3);margin-left:auto">Bugs &amp; suggestions welcome</span>
 </div>
 
+<div class="plotter-target-status" id="plotterTargetStatus" role="status" hidden></div>
 <div class="app-shell">
 
   <!-- ── SIDE PANEL ────────────────────────────────────────────── -->
@@ -1138,6 +1146,9 @@ let trainData    = {};           // headcode → server train info
 const trainMk    = new Map();    // headcode → L.Marker
 const visibleTrains = new Set(); // headcodes currently rendered in trainLayer
 const activeFilters = new Set(TYPE_KEYS);
+const plotterParams = new URLSearchParams(location.search);
+const linkedHeadcode = (plotterParams.get('train') || '').trim().toUpperCase();
+let pendingLinkedTrain = /^[A-Z0-9]{4}$/.test(linkedHeadcode);
 let selectedHc   = null;
 let ws           = null;
 let reconnTimer  = null;
@@ -1236,8 +1247,12 @@ function applyState(incomingTrains) {
 
   trainData = newTrains;
   lastUpdate = new Date();
-  if (selectedHc && trainData[selectedHc]) selectTrain(selectedHc, trainData[selectedHc]);
-  else if (selectedHc) closeTrainInspector();
+  if (pendingLinkedTrain) focusLinkedTrain(corrected);
+  else if (selectedHc) {
+    const selected = trainData[selectedHc] || (selectedHc === linkedHeadcode ? corrected[selectedHc] : null);
+    if (selected) selectTrain(selectedHc, selected);
+    else closeTrainInspector();
+  }
   refreshUI();
 }
 
@@ -1709,8 +1724,13 @@ function relTime(ms) {
 }
 
 function selectTrain(hc, t) {
+  if (pendingLinkedTrain && hc !== linkedHeadcode) {
+    pendingLinkedTrain = false;
+    setPlotterTargetStatus('');
+  }
   selectedHc = hc;
   const cfg = TYPES[t.type] || TYPES.special;
+  const mapped = trainMk.has(hc);
   const trajectory = trainTrajectories.get(hc) || [];
   highlightTrajectory(hc);
   const time = t.ts ? new Date(t.ts).toLocaleTimeString('en-GB') : '—';
@@ -1745,17 +1765,21 @@ function selectTrain(hc, t) {
     <div class="detail-row"><span>Observed since</span><span>${trajectory.length ? new Date(trajectory[0].observedAt).toLocaleTimeString('en-GB') : time}</span></div>
     <div class="detail-row"><span>Trajectory states</span><span>${trajectory.length}</span></div>
     <div class="detail-row"><span>Position quality</span><span>${esc(t.positionLabel || 'Location unverified')}</span></div>
-    <div class="detail-row"><span>Coordinates</span><span>${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}</span></div>
-    <button class="detail-locate-btn secondary" onclick="fitTrajectory('${hc}')">
+    <div class="detail-row"><span>Coordinates</span><span>${mapped ? t.lat.toFixed(4) + ', ' + t.lon.toFixed(4) : 'Unavailable'}</span></div>
+    ${trajectory.length ? `<button class="detail-locate-btn secondary" onclick="fitTrajectory('${hc}')">
       Show complete observed path
-    </button>
-    <button class="detail-locate-btn" onclick="flyTo('${hc}')">
+    </button>` : ''}
+    ${mapped ? `<button class="detail-locate-btn" onclick="flyTo('${hc}')">
       &#8982; Centre map on this train
-    </button>
+    </button>` : ''}
   `;
 }
 
 function closeTrainInspector() {
+  if (pendingLinkedTrain && selectedHc === linkedHeadcode) {
+    pendingLinkedTrain = false;
+    setPlotterTargetStatus('');
+  }
   selectedHc = null;
   highlightTrajectory(null);
   document.body.classList.remove('train-selected');
@@ -1781,6 +1805,76 @@ function flyTo(hc) {
   map.flyTo(mk.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
 }
 
+function setPlotterTargetStatus(message) {
+  const status = document.getElementById('plotterTargetStatus');
+  if (status.textContent === message) return;
+  status.hidden = !message;
+  status.textContent = message;
+}
+
+function focusLinkedTrain(trains) {
+  const train = trains[linkedHeadcode];
+  if (!train) {
+    setPlotterTargetStatus(`Train ${linkedHeadcode} is not in the current feed. Waiting for a new observation.`);
+    if (selectedHc === linkedHeadcode) {
+      // Clear a stale inspector without cancelling the pending link.
+      selectedHc = null;
+      closeTrainInspector();
+    }
+    return;
+  }
+  selectTrain(linkedHeadcode, train);
+  if (!trainMk.has(linkedHeadcode)) {
+    setPlotterTargetStatus(`Train ${linkedHeadcode} is in the feed. Its current berth has no checked map position.`);
+    return;
+  }
+  pendingLinkedTrain = false;
+  setPlotterTargetStatus('');
+  flyTo(linkedHeadcode);
+}
+
+function focusReportedLocation() {
+  const td = (plotterParams.get('td') || '').trim().toUpperCase();
+  const berth = (plotterParams.get('berth') || '').trim().toUpperCase();
+  const name = (plotterParams.get('location') || '').trim();
+  if (!(td && berth) && !name) return;
+
+  const data = window.BERTH_QUALITY;
+  let position = RailPosition.resolve({ td, berth, name }, data);
+  let namedEstimate = false;
+  if (!RailPosition.canMap(position) && name) {
+    const locations = new Map();
+    for (const [key, entry] of Object.entries(data?.positions || {})) {
+      if (entry.name?.trim().toLowerCase() !== name.toLowerCase()) continue;
+      const [area, id] = key.split(':');
+      const match = RailPosition.resolve({ td: area, berth: id, name }, data);
+      if (RailPosition.canMap(match)) locations.set(`${match.lat},${match.lon}`, match);
+    }
+    if (locations.size === 1) {
+      position = locations.values().next().value;
+      namedEstimate = true;
+    }
+  }
+
+  const reference = [td, berth].filter(Boolean).join(' / ');
+  const label = position.name && !/^unknown(?:\s|$)/i.test(position.name) ? position.name : reference || name;
+  if (!RailPosition.canMap(position)) {
+    setPlotterTargetStatus(`No checked map position is available for ${label}.`);
+    return;
+  }
+
+  const point = [position.lat, position.lon];
+  const markerLabel = document.createElement('span');
+  markerLabel.textContent = label;
+  L.circleMarker(point, { radius: 9, weight: 3, color: '#1857c9', fillColor: '#fff', fillOpacity: 0.8, interactive: false })
+    .addTo(map)
+    .bindTooltip(markerLabel, { permanent: true, direction: 'top', offset: [0, -9] });
+  const quality = namedEstimate ? 'Approximate position for this named location' : position.positionLabel;
+  setPlotterTargetStatus(`Reported location: ${label}${reference && label !== reference ? ' (' + reference + ')' : ''}. ${quality}.`);
+  document.getElementById('mapWait').classList.add('hidden');
+  map.setView(point, 13);
+}
+
 // ── Connection management ────────────────────────────────────────────────────
 function setConnState(state, text) {
   document.body.dataset.feedState = state;
@@ -1789,7 +1883,7 @@ function setConnState(state, text) {
 
 const WS_URL = (() => {
   const h = location.hostname;
-  const feedMode = new URLSearchParams(location.search).get('feed');
+  const feedMode = plotterParams.get('feed');
   if (feedMode === 'mock') return 'ws://localhost:3001';
   if (feedMode === 'live') {
     return 'wss://railinsights-site-5jfi.onrender.com';
@@ -1867,6 +1961,8 @@ function esc(v) {
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 document.querySelectorAll('.twin-filter').forEach(button => button.setAttribute('aria-pressed', 'true'));
+if (pendingLinkedTrain) setPlotterTargetStatus(`Waiting for live observations of train ${linkedHeadcode}…`);
+else focusReportedLocation();
 // Auto-connect on load
 connect();
 </script>
