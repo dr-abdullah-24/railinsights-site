@@ -168,11 +168,14 @@
     .zb-chip .control-icon { color: var(--zone-colour); width: 16px; height: 16px; }
     .zb-chip[aria-pressed="true"] .control-icon { color: currentColor; }
     .zone-bar .empty-msg { padding: 0; }
-    .main, .insight-stack { display: grid; gap: 18px; min-width: 0; }
+    .main, .conditions-stack { display: grid; gap: 18px; min-width: 0; }
     .insight-layout, .detail-grid {
       display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
       gap: 18px; align-items: start; min-width: 0;
     }
+    .insight-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: stretch; }
+    .conditions-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .comparison-panel[hidden] + .conditions-stack, .regions-panel { grid-column: 1 / -1; }
     .panel {
       min-width: 0;
       border: 1px solid var(--border);
@@ -214,16 +217,20 @@
     .context-note { margin-block: 0 10px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
     .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .comparison-card:only-child { grid-column: 1 / -1; }
-    .comparison-card { padding: 14px; border: 1px solid var(--border); background: var(--panel); border-radius: var(--r); }
-    .comparison-card h3 { font-size: 1rem; color: var(--text-2); }
-    .comparison-score { margin-top: 8px; color: var(--signal); font-size: 2rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .comparison-threshold { margin-top: 6px; font-size: .875rem; }
-    .comparison-threshold small { display: block; margin-top: 3px; color: var(--text-2); }
-    .comparison-card dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin-top: 10px; font-size: .875rem; }
+    .comparison-card { min-width: 0; }
+    .comparison-card + .comparison-card { border-inline-start: 1px solid var(--border); padding-inline-start: 12px; }
+    .comparison-card h3 { margin-bottom: 7px; font-size: .875rem; color: var(--text-2); }
+    .comparison-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+    .comparison-score { color: var(--signal); font-size: 1.9rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .comparison-threshold { font-size: .875rem; }
+    .comparison-sample { margin-top: 5px; color: var(--text-2); font-size: .8125rem; }
+    .comparison-card dl { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 8px; font-size: .8125rem; }
     .comparison-card dt { color: var(--text-2); }
     .comparison-card dd { font-weight: 650; font-variant-numeric: tabular-nums; }
     .region-table tr[data-selected] { background: var(--panel-2); }
     .region-table td, .control-area-table td { font-variant-numeric: tabular-nums; }
+    .region-table tbody :is(th, td) { padding-block: 10px; }
+    .region-table .coverage-count { margin-inline-start: 6px; color: var(--text-2); white-space: nowrap; }
     .context-link { color: var(--signal); font-size: .875rem; text-underline-offset: .2em; }
     .context-list { list-style: none; margin: 12px 0; display: grid; gap: 8px; }
     .context-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow-wrap: anywhere; }
@@ -240,7 +247,6 @@
     .detail-grid .trend-wrap h3 { margin-bottom: 0; }
     @media (max-width: 1050px) {
       .insight-layout { grid-template-columns: minmax(0, 1fr); }
-      .conditions-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     }
     @media (max-width: 760px) {
       .detail-grid, .conditions-stack { grid-template-columns: minmax(0, 1fr); }
@@ -248,6 +254,7 @@
     }
     @media (max-width: 520px) {
       .comparison-cards { grid-template-columns: minmax(0, 1fr); }
+      .comparison-card + .comparison-card { border-inline-start: 0; border-top: 1px solid var(--border); padding: 12px 0 0; }
       .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .zone-bar-wrap { flex-wrap: wrap; }
       .zone-bar { flex-basis: calc(100% - 5rem); }
@@ -275,9 +282,9 @@
       }
       .wallboard .delays-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
       .wallboard .delays-panel .table-wrap { flex: 1; max-height: none; }
-      .wallboard .insight-layout { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; height: 100%; }
-      .wallboard .insight-stack { width: 100%; gap: 12px; }
-      .wallboard .conditions-stack { order: -1; }
+      .wallboard .insight-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; overflow-y: auto; height: 100%; }
+      .wallboard .insight-layout > * { flex-shrink: 0; }
+      .wallboard .conditions-stack { order: -1; grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .wallboard .conditions-stack [aria-labelledby="incidents-heading"] { order: -1; }
       .wallboard .region-table { min-width: 36rem; }
     }
@@ -480,7 +487,6 @@
   </section>
 
   <div class="insight-layout">
-  <div class="insight-stack">
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
     <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight performance</h2></div>
     <div class="panel-body">
@@ -488,24 +494,7 @@
     </div>
   </section>
 
-  <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
-    <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
-    <div class="panel-body">
-      <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
-        <table class="delay-table region-table">
-          <thead><tr>
-            <th scope="col">Region</th><th scope="col">Delayed</th><th scope="col">Timing coverage</th>
-            <th scope="col" data-hide-for="freight">Passenger ≤3 min late</th>
-            <th scope="col" data-hide-for="passenger">Freight ≤15 min late</th>
-          </tr></thead>
-          <tbody id="regionComparison"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  </div>
-  <aside class="insight-stack conditions-stack" aria-label="Weather and disruptions">
+  <aside class="conditions-stack" aria-label="Weather and disruptions">
   <section class="panel" aria-labelledby="weather-heading">
     <div class="panel-head"><h2 class="context-title" id="weather-heading">Regional weather</h2></div>
     <div class="panel-body">
@@ -527,6 +516,20 @@
   </section>
 
   </aside>
+
+  <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
+    <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
+    <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
+      <table class="delay-table region-table">
+        <thead><tr>
+          <th scope="col">Region</th><th scope="col">Delayed</th><th scope="col">Timing coverage</th>
+          <th scope="col" data-hide-for="freight">Passenger ≤3 min late</th>
+          <th scope="col" data-hide-for="passenger">Freight ≤15 min late</th>
+        </tr></thead>
+        <tbody id="regionComparison"></tbody>
+      </table>
+    </div>
+  </section>
   </div>
 
   <details class="panel dashboard-details" data-current-snapshot hidden>
@@ -1094,11 +1097,12 @@ function renderComparison(scoped, regions, activeRegions) {
   document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
     const { within, timed, tracked } = scoped[type];
     return `<article class="comparison-card">
-      <h3>${name}</h3>
-      <p class="comparison-score">${formatPercentage(within, timed)}</p>
-      <p class="comparison-threshold">No more than ${threshold} min late
-        <small>${timed ? within + ' of ' + timed + ' timed trains met the threshold' : 'No timing data in this view'}</small>
+      ${services.length > 1 ? '<h3>' + name + '</h3>' : ''}
+      <p class="comparison-metric">
+        <strong class="comparison-score">${formatPercentage(within, timed)}</strong>
+        <span class="comparison-threshold">No more than ${threshold} min late</span>
       </p>
+      <p class="comparison-sample">${timed ? within + ' of ' + timed + ' timed trains' : 'No timing data in this view'}</p>
       <dl><dt>Timing coverage</dt><dd>${formatPercentage(timed, tracked)}</dd></dl>
     </article>`;
   }).join('');
@@ -1112,7 +1116,7 @@ function renderComparison(scoped, regions, activeRegions) {
       const { within, timed } = stats[type];
       return timed ? `<td>${formatPercentage(within, timed)} <small>(${within}/${timed})</small></td>` : '<td>—</td>';
     }).join('');
-    const coverage = stats.tracked ? `${formatPercentage(stats.timed, stats.tracked)} <small class="delay-detail">${stats.timed} of ${stats.tracked} trains</small>` : '—';
+    const coverage = stats.tracked ? `${formatPercentage(stats.timed, stats.tracked)} <small class="coverage-count">(${stats.timed}/${stats.tracked})</small>` : '—';
     return `<tr${selected ? ' data-selected' : ''}>
       <th scope="row">${esc(zone.name)}${selected ? ' <small class="delay-detail">Selected</small>' : ''}</th>
       <td>${stats.timed ? stats.late : '—'}</td><td>${coverage}</td>${cells}</tr>`;
