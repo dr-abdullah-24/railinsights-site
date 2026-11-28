@@ -26,6 +26,7 @@ const fs         = require('fs');
 const vm         = require('vm');
 const { gunzipSync } = require('node:zlib');
 const { getPublishedPerformance } = require('./orr-performance');
+const { createLiveArrivalPerformance } = require('./live-arrival-performance');
 
 // ── Berth lookup ─────────────────────────────────────────────────────────────
 const berthJs = fs.readFileSync('./data/berth-locations.js', 'utf8');
@@ -61,6 +62,7 @@ const trustState = new Map();
 // headcode → activation identity and CIF schedule UID
 const uidMap = new Map();
 const sessionCancelCounts = { all: 0, freight: 0, passenger: 0 };
+const liveArrivalPerformance = createLiveArrivalPerformance();
 
 function classifyTrain(hc) {
   if (!hc) return 'special';
@@ -108,7 +110,8 @@ function handleTRUST(msg) {
     const previous = trustState.get(hc);
     if (previous?.trainId && previous.trainId !== trainId) trustState.delete(hc);
     const uid = body.train_uid || null;
-    uidMap.set(hc, { trainId, uid });
+    const origin = { stanox: body.sched_origin_stanox, planned: Number(body.origin_dep_timestamp) };
+    uidMap.set(hc, { trainId, uid, origin });
     if (previous?.trainId === trainId) {
       previous.route = findScheduledRoute({ headcode: hc, uid, serviceCode: previous.serviceCode, planned: previous.planned });
     }
@@ -116,12 +119,15 @@ function handleTRUST(msg) {
   }
 
   if (header.msg_type === '0003') {
+    const activation = uidMap.get(hc);
+    const matchingActivation = activation?.trainId === trainId ? activation : null;
+    // Retain each eligible stop before the latest-per-headcode view drops older reports.
+    liveArrivalPerformance.record(header, body, classifyTrain(hc), matchingActivation?.origin);
     const actual = Number(body.actual_timestamp);
     if (Number.isSafeInteger(actual) && actual > 0 && actual <= Date.now() + 60_000) {
       const existing = trustState.get(hc);
       const prev = existing?.trainId === trainId ? existing : {};
-      const activation = uidMap.get(hc);
-      const uid = activation?.trainId === trainId ? activation.uid : null;
+      const uid = matchingActivation?.uid ?? null;
       const planned = body.planned_timestamp ? Number(body.planned_timestamp) : null;
       const eventType = body.event_type || '';
       const stanox = body.loc_stanox || '';
@@ -261,9 +267,11 @@ function buildPayload() {
       cancelCode:  trust.cancelCode || '',
     } : { ...t, uid, serviceCode: null };
   }
+  const now = Date.now();
   return JSON.stringify({
     type: 'state', trains, count: trainState.size,
-    cancelCount: sessionCancelCounts.all, cancelCounts: sessionCancelCounts, ts: Date.now(),
+    cancelCount: sessionCancelCounts.all, cancelCounts: sessionCancelCounts,
+    arrivals: liveArrivalPerformance.snapshot(now), ts: now,
   });
 }
 
@@ -322,6 +330,7 @@ setInterval(() => {
 
 // Purge stale trust entries (older than 1 hour) so yesterday's delays don't persist
 setInterval(() => {
+  liveArrivalPerformance.prune();
   const cutoff = Date.now() - 60 * 60 * 1000;
   for (const [hc, t] of trustState) {
     if (Math.max(t.ts ?? 0, t.cancelledAt ?? 0) < cutoff) trustState.delete(hc);

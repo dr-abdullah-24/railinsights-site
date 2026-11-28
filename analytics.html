@@ -228,6 +228,17 @@
     .comparison-card dl { display: grid; gap: 3px; padding-inline-start: 16px; border-inline-start: 1px solid var(--border); }
     .comparison-card dt { color: var(--text-2); font-size: .8125rem; }
     .comparison-card dd { font-size: 1.125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .arrival-performance .panel-head { flex-wrap: wrap; gap: 4px 12px; }
+    .arrival-performance .panel-head p { color: var(--text-2); font-size: .8125rem; }
+    .arrival-group { min-width: 0; }
+    .arrival-group h3 { font-size: 1rem; }
+    .arrival-measures { margin-top: 6px; }
+    .arrival-group .comparison-sample { margin: 4px 0 8px; }
+    .arrival-group .context-note { margin: 8px 0 0; }
+    .arrival-measures dt { color: var(--text-2); font-size: .8125rem; margin-bottom: 3px; }
+    .arrival-measures dd { color: var(--signal); font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .arrival-grid:has(.arrival-group[hidden]) { grid-template-columns: minmax(0, 1fr); }
+    .arrival-grid[hidden] { display: none; }
     .condition-row { padding: 12px 16px; }
     .condition-row + .condition-row { border-top: 1px solid var(--border); }
     .condition-line { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 11rem; gap: 8px 16px; align-items: baseline; }
@@ -360,7 +371,7 @@
     @media (max-width: 820px) {
       .published-grid { grid-template-columns: minmax(0, 1fr); }
     }
-    .wallboard .metrics-method, .wallboard .published-performance, .wallboard .published-jump { display: none; }
+    .wallboard .metrics-method, .wallboard .arrival-jump { display: none; }
     #distChart { display: grid; gap: 10px; }
     .dist-label, .dist-count { color: var(--text-2); font: 500 .8125rem var(--mono); }
     .dist-count { color: var(--text); text-align: right; }
@@ -415,7 +426,7 @@
     <div>
       <h1 id="dashboard-heading">Live Service Performance</h1>
       <p>Network Rail train movements and timing reports.
-        <a class="context-link published-jump" href="#published-performance">Published industry figures</a>
+        <a class="context-link arrival-jump" href="#live-arrivals">Live performance measures</a>
       </p>
     </div>
     <div class="overview-tools">
@@ -467,7 +478,7 @@
 <!-- ── KPI STRIP ──────────────────────────────────────────────────── -->
 <div class="kpi-strip">
   <div class="kpi">
-    <div class="kpi-label">Early or &lt;1 min late</div>
+  <div class="kpi-label">Latest movement &lt;1 min late</div>
     <div class="kpi-val" id="kpiWithinMinute">—</div>
     <div class="kpi-sub" id="withinMinuteScope">Latest timed movements</div>
   </div>
@@ -494,10 +505,12 @@
     <li>One row per observed headcode. The snapshot uses TD or TRUST observations from the last 30 minutes and excludes trains marked cancelled or terminated.</li>
     <li>Lateness is actual minus planned time at the latest TRUST movement. Timing coverage is the share of tracked headcodes whose latest report gives a recent pair of times on the planned route. The delayed list starts at one minute late.</li>
     <li>Passenger and freight groups follow the feed’s headcode classes. Live timing percentages apply dashboard thresholds to the latest movements.</li>
+    <li>Live T3 uses timed passenger station arrivals and confirmed origin departures. Provisional A2F uses reported arrivals at the planned destination for freight-class services. The live sample cannot establish commercial eligibility or count services that ran without a recorded destination arrival.</li>
     <li>Regional figures use the latest TD area reported within the same window. Unassigned trains count in the overall figures. Cancellation messages cover all areas since the feed bridge started and may include repeated messages about the same service.</li>
   </ul>
   <a class="context-link" href="https://www.networkrail.co.uk/wp-content/uploads/2021/04/Catalogue-of-Railway-Code-Systems.pdf#page=13">Network Rail TRUST</a>
   <a class="context-link" href="https://dataportal.orr.gov.uk/media/lvqlsyh3/passenger-performance-quality-report.pdf">ORR passenger definitions</a>
+  <a class="context-link" href="https://www.networkrail.co.uk/wp-content/uploads/2024/04/CP7-regulatory-outcomes-targets-and-forecasts.pdf">Network Rail A2F definition</a>
   <a class="context-link" href="https://dataportal.orr.gov.uk/media/1233/freight-quality-report.pdf">ORR freight definitions</a>
 </details>
 
@@ -541,8 +554,34 @@
   </section>
 
   <div class="insight-layout">
+  <section class="panel arrival-performance" id="live-arrivals" aria-labelledby="arrival-heading">
+    <div class="panel-head">
+      <h2 class="context-title" id="arrival-heading">Live performance measures</h2>
+      <p>Network-wide · Last 30 minutes</p>
+    </div>
+    <div class="panel-body">
+      <p class="context-note" id="arrivalStatus" role="status">Waiting for live TRUST arrival data.</p>
+      <div class="comparison-cards arrival-grid" id="arrivalGrid" hidden>
+        <section class="arrival-group" data-hide-for="freight" aria-labelledby="passenger-arrival-heading">
+          <h3 id="passenger-arrival-heading">Passenger T3 · Provisional</h3>
+          <dl class="arrival-measures">
+            <dt>Time to 3 · Early or under 3 min late</dt><dd id="passengerArrivalUnder3">—</dd>
+          </dl>
+          <p class="comparison-sample" id="passengerArrivalSamples"></p>
+        </section>
+        <section class="arrival-group" data-hide-for="passenger" aria-labelledby="freight-arrival-heading">
+          <h3 id="freight-arrival-heading">Freight A2F · Provisional</h3>
+          <dl class="arrival-measures">
+            <dt>Arrivals to Fifteen · Up to 15 min late</dt><dd id="freightArrivalWithin15">—</dd>
+          </dl>
+          <p class="comparison-sample" id="freightArrivalSamples"></p>
+          <p class="context-note">Based on observed freight-class arrivals at the planned destination.</p>
+        </section>
+      </div>
+    </div>
+  </section>
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
-    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Live service timing</h2></div>
+    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Latest movement timing</h2></div>
     <div class="panel-body">
       <div class="comparison-cards" id="serviceComparison"></div>
     </div>
@@ -629,11 +668,14 @@
     </div>
   </details>
 </div>
-<section class="panel published-performance" id="published-performance" aria-labelledby="published-heading">
-  <div class="panel-head">
-    <h2 class="context-title" id="published-heading">Published industry performance</h2>
-    <p>Office of Rail and Road · Four-week reporting periods</p>
-  </div>
+<details class="panel dashboard-details published-performance" id="published-performance">
+  <summary class="panel-head">
+    <div>
+      <h2 class="context-title">Published industry performance</h2>
+      <p>Office of Rail and Road · Four-week reporting periods</p>
+    </div>
+    <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron"></use></svg>
+  </summary>
   <div class="panel-body published-grid">
     <section aria-labelledby="published-passenger-heading">
       <h3 id="published-passenger-heading">Passenger · Great Britain</h3>
@@ -664,7 +706,7 @@
       <a class="context-link" href="https://dataportal.orr.gov.uk/statistics/usage/freight-rail-usage-and-performance/">ORR freight tables 1351 and 1361</a>
     </section>
   </div>
-</section>
+</details>
 </main>
 
 <script>
@@ -815,6 +857,7 @@ const OBSERVATION_MAX_AGE = 30 * MINUTE_MS;
 const TIMING_STATUSES = new Set(['ON TIME', 'EARLY', 'LATE']);
 let trainData = {};
 let cancelCounts = null;
+let arrivalPerformance = null;
 let lastSnapshotAt = null;
 let transportState = 'connecting';
 let lastTrendSampleAt = null;
@@ -1101,6 +1144,7 @@ function refresh() {
   for (const section of document.querySelectorAll('[data-hide-for]')) {
     section.hidden = section.dataset.hideFor === selectedService;
   }
+  renderLiveArrivals(current);
 
   const cancellations = current ? cancelCounts?.[selectedService] : undefined;
   set('kpiCaSL', cancellations ?? '—');
@@ -1200,10 +1244,31 @@ function formatPercentage(count, total) {
   return total ? Math.round(count / total * 100) + '%' : '—';
 }
 
+function renderLiveArrivals(current) {
+  const grid = document.getElementById('arrivalGrid');
+  const status = document.getElementById('arrivalStatus');
+  grid.hidden = !current || !arrivalPerformance;
+  status.hidden = !grid.hidden;
+  if (grid.hidden) {
+    set('arrivalStatus', current ? 'Arrival measures are unavailable from this feed.' : 'Waiting for current TRUST arrival data.');
+    return;
+  }
+  const { passenger, freight } = arrivalPerformance;
+  set('passengerArrivalSamples', passenger.total
+    ? passenger.total + (passenger.total === 1 ? ' timed stop' : ' timed stops') + ', including ' +
+      passenger.departures + (passenger.departures === 1 ? ' origin departure' : ' origin departures')
+    : 'No qualifying passenger station stops reported');
+  set('passengerArrivalUnder3', formatPercentage(passenger.under3, passenger.total));
+  set('freightArrivalSamples', freight.total
+    ? freight.within15 + ' of ' + freight.total + (freight.total === 1 ? ' arrival' : ' arrivals') + ' within 15 min'
+    : 'No qualifying freight arrivals reported');
+  set('freightArrivalWithin15', formatPercentage(freight.within15, freight.total));
+}
+
 function renderComparison(scoped, regions, activeRegions) {
   const services = TIMING_SERVICES.filter(service => selectedService === 'all' || service.type === selectedService);
   set('comparison-heading', services.length === 1
-    ? 'Live ' + services[0].name.toLowerCase() + ' timing' : 'Live service timing');
+    ? 'Latest ' + services[0].name.toLowerCase() + ' movement timing' : 'Latest movement timing');
   document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
     const { within, timed, tracked } = scoped[type];
     return `<article class="comparison-card">
@@ -1601,6 +1666,9 @@ function connect() {
     const counts = msg.cancelCounts;
     cancelCounts = counts && ['all', 'freight', 'passenger'].every(type =>
       Number.isSafeInteger(counts[type]) && counts[type] >= 0) ? counts : null;
+    const arrivals = msg.arrivals;
+    arrivalPerformance = Number.isSafeInteger(arrivals?.passenger?.departures) &&
+      Number.isSafeInteger(arrivals?.freight?.within15) ? arrivals : null;
     // Older bridges mistook TRUST changes of origin for cancellations.
     trainData = Object.fromEntries(Object.entries(msg.trains)
       .filter(([, train]) => train && typeof train === 'object' && !Array.isArray(train))
