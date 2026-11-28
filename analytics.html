@@ -173,12 +173,7 @@
       display: grid;
       gap: 18px; align-items: start; min-width: 0;
     }
-    .insight-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 3.5fr) minmax(0, 3.5fr); }
-    .insight-layout:has(.comparison-panel[hidden]),
-    .insight-layout:has(.weather-readings[open]:not([hidden])) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-    .insight-layout:has(.weather-readings[open]:not([hidden])) .weather-panel,
-    .insight-layout:has(.weather-readings[open]:not([hidden])) .comparison-panel[hidden] + .incidents-panel,
-    .regions-panel { grid-column: 1 / -1; }
+    .insight-layout { grid-template-columns: minmax(0, 1fr); }
     .panel {
       min-width: 0;
       border: 1px solid var(--border);
@@ -218,30 +213,39 @@
     .delay-route-unavailable { color: var(--text-2); }
     .context-title { font-size: 1.2rem; font-weight: 650; color: var(--text); }
     .context-note { margin-block: 0 10px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
-    .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
     .comparison-card:only-child { grid-column: 1 / -1; }
-    .comparison-card { min-width: 0; }
-    .comparison-card + .comparison-card { border-inline-start: 1px solid var(--border); padding-inline-start: 12px; }
+    .comparison-card {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      gap: 8px 16px; min-width: 0;
+    }
+    .comparison-card + .comparison-card { border-inline-start: 1px solid var(--border); padding-inline-start: 28px; }
     .comparison-card h3 { margin-bottom: 7px; font-size: .875rem; color: var(--text-2); }
     .comparison-metric { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
     .comparison-score { color: var(--signal); font-size: 1.9rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
     .comparison-threshold { font-size: .875rem; }
     .comparison-sample { margin-top: 5px; color: var(--text-2); font-size: .8125rem; }
-    .comparison-card dl { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 8px; font-size: .8125rem; }
-    .comparison-card dt { color: var(--text-2); }
-    .comparison-card dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+    .comparison-card dl { display: grid; gap: 3px; padding-inline-start: 16px; border-inline-start: 1px solid var(--border); }
+    .comparison-card dt { color: var(--text-2); font-size: .8125rem; }
+    .comparison-card dd { font-size: 1.125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .condition-row { padding: 12px 16px; }
+    .condition-row + .condition-row { border-top: 1px solid var(--border); }
+    .condition-line { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 11rem; gap: 8px 16px; align-items: baseline; }
+    .condition-line h3 { font-size: .9375rem; font-weight: 650; }
+    .condition-status { color: var(--text-2); font-size: .875rem; line-height: 1.45; }
     .region-table tr[data-selected] { background: var(--panel-2); }
     .region-table td, .control-area-table td { font-variant-numeric: tabular-nums; }
     .region-table tbody :is(th, td) { padding-block: 10px; }
     .region-table .coverage-count { margin-inline-start: 6px; color: var(--text-2); white-space: nowrap; }
     .context-link { color: var(--signal); font-size: .875rem; text-underline-offset: .2em; }
-    .context-list { list-style: none; margin: 12px 0; display: grid; gap: 8px; }
+    .context-list { list-style: none; margin: 10px 0 0; display: grid; gap: 8px; }
     .context-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow-wrap: anywhere; }
     .context-list strong, .context-list a { font-size: .9375rem; }
     .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
     .context-list:empty { margin: 0; }
-    .weather-readings { margin-block: 10px; }
-    .weather-readings summary { padding: 6px 0; color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .weather-readings { margin-top: 4px; }
+    .weather-readings summary { width: fit-content; padding: 4px 0; color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .weather-readings[open] summary { margin-bottom: 6px; }
     .weather-readings summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
     .weather-scroll { max-height: 16rem; overflow: auto; border-block: 1px solid var(--border); }
     .weather-table { width: 100%; border-spacing: 0; font-size: .8125rem; }
@@ -264,14 +268,10 @@
     .control-areas { padding-top: 12px; border-top: 1px solid var(--border); }
     .detail-grid h3 { margin-bottom: 10px; font-size: 1rem; }
     .detail-grid .trend-wrap h3 { margin-bottom: 0; }
-    @media (max-width: 1050px) {
-      .insight-layout,
-      .insight-layout:has(.comparison-panel[hidden]),
-      .insight-layout:has(.weather-readings[open]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
-    }
     @media (max-width: 760px) {
       .detail-grid { grid-template-columns: minmax(0, 1fr); }
       .delay-table th, .delay-table td { padding-inline: 12px; }
+      .condition-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     }
     @media (max-width: 520px) {
       .comparison-cards { grid-template-columns: minmax(0, 1fr); }
@@ -305,13 +305,11 @@
       .wallboard .delays-panel .table-wrap { flex: 1; max-height: none; }
       .wallboard .insight-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; overflow-y: auto; height: 100%; }
       .wallboard .insight-layout > * { flex-shrink: 0; }
-      .wallboard .weather-panel { order: -1; }
-      .wallboard .incidents-panel { order: -2; }
+      .wallboard .conditions-panel { order: -1; }
+      .wallboard .condition-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .wallboard .comparison-card { grid-template-columns: minmax(0, 1fr); }
+      .wallboard .comparison-card dl { display: flex; align-items: baseline; gap: 6px; border: 0; padding: 0; }
       .wallboard .region-table { min-width: 36rem; }
-    }
-    @media (min-width: 1100px) and (min-height: 650px) and (max-height: 820px) {
-      .wallboard .incidents-panel .panel-body, .wallboard .weather-panel .panel-body { max-height: 106px; overflow: auto; }
-      .wallboard .incidents-panel .context-list { max-height: none; }
     }
 
     .panel-head {
@@ -529,31 +527,33 @@
 
   <div class="insight-layout">
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
-    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight timing snapshot</h2></div>
+    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Service timing</h2></div>
     <div class="panel-body">
       <div class="comparison-cards" id="serviceComparison"></div>
     </div>
   </section>
 
-  <section class="panel incidents-panel" aria-labelledby="incidents-heading">
-    <div class="panel-head"><h2 class="context-title" id="incidents-heading">Confirmed rail disruptions</h2></div>
-    <div class="panel-body">
-      <p class="context-note">National Rail reports across the passenger network.</p>
-      <p class="context-note" id="incidentsStatus" role="status">Checking the incident feed…</p>
+  <section class="panel conditions-panel" aria-labelledby="conditions-heading">
+    <div class="panel-head"><h2 class="context-title" id="conditions-heading">Network conditions</h2></div>
+    <section class="condition-row incidents-panel" aria-labelledby="incidents-heading">
+      <div class="condition-line">
+        <h3 id="incidents-heading">Confirmed rail disruptions</h3>
+        <p class="condition-status" id="incidentsStatus" role="status">Checking the incident feed…</p>
+        <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail updates</a>
+      </div>
       <ul class="context-list" id="incidentsList"></ul>
-      <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail disruption updates</a>
-    </div>
-  </section>
+    </section>
 
-  <section class="panel weather-panel" aria-labelledby="weather-heading">
-    <div class="panel-head"><h2 class="context-title" id="weather-heading">Regional weather</h2></div>
-    <div class="panel-body">
-      <p class="context-note">Open-Meteo samples one point per rail region.</p>
-      <p class="context-note" id="weatherStatus" role="status">Fetching weather…</p>
+    <section class="condition-row" aria-labelledby="weather-heading">
+      <div class="condition-line">
+        <h3 id="weather-heading">Regional weather</h3>
+        <p class="condition-status" id="weatherStatus" role="status">Fetching weather…</p>
+        <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Met Office warnings</a>
+      </div>
       <details class="weather-readings" id="weatherReadings" hidden>
         <summary>Weather by region</summary>
         <div class="weather-scroll" role="region" aria-label="Regional weather readings" tabindex="0">
-          <table class="weather-table" aria-label="Weather by region" aria-describedby="weatherModelTime">
+          <table class="weather-table" aria-label="Weather by region" aria-describedby="weatherModelTime weatherSource">
             <thead><tr>
               <th scope="col">Region</th>
               <th scope="col">Temp <span class="weather-unit">°C</span></th>
@@ -563,10 +563,9 @@
             <tbody id="weatherRows"></tbody>
           </table>
         </div>
-        <p class="weather-model-time" id="weatherModelTime"></p>
+        <p class="weather-model-time"><span id="weatherSource">Open-Meteo · One model point per region</span> · <span id="weatherModelTime"></span></p>
       </details>
-      <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
-    </div>
+    </section>
   </section>
 
   <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
@@ -1153,16 +1152,18 @@ function formatPercentage(count, total) {
 function renderComparison(scoped, regions, activeRegions) {
   const services = TIMING_SERVICES.filter(service => selectedService === 'all' || service.type === selectedService);
   set('comparison-heading', services.length === 1
-    ? services[0].name + ' timing snapshot' : 'Passenger and freight timing snapshot');
+    ? services[0].name + ' timing' : 'Service timing');
   document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
     const { within, timed, tracked } = scoped[type];
     return `<article class="comparison-card">
-      ${services.length > 1 ? '<h3>' + name + '</h3>' : ''}
-      <p class="comparison-metric">
-        <strong class="comparison-score">${formatPercentage(within, timed)}</strong>
-        <span class="comparison-threshold">No more than ${threshold} min late</span>
-      </p>
-      <p class="comparison-sample">${timed ? within + ' of ' + timed + ' timed trains' : 'No timing data in this view'}</p>
+      <div>
+        ${services.length > 1 ? '<h3>' + name + '</h3>' : ''}
+        <p class="comparison-metric">
+          <strong class="comparison-score">${formatPercentage(within, timed)}</strong>
+          <span class="comparison-threshold">No more than ${threshold} min late</span>
+        </p>
+        <p class="comparison-sample">${timed ? within + ' of ' + timed + ' timed trains' : 'No timing data in this view'}</p>
+      </div>
       <dl><dt>Timing coverage</dt><dd>${formatPercentage(timed, tracked)}</dd></dl>
     </article>`;
   }).join('');
@@ -1391,14 +1392,13 @@ function renderWeather() {
   } else {
     status = selected ? 'Conditions for selected regions.'
       : flagged.length ? 'Local weather flags in ' + flagged.length + ' sampled region' + (flagged.length === 1 ? '.' : 's.')
-      : 'No local weather flags at the sampled points.';
+      : 'No weather flags at sampled points.';
     if (!selected) {
       const temperatures = available.map(entry => Math.round(entry.weather.temperature));
       const maxGust = Math.max(...available.map(entry => Math.round(entry.weather.gusts)));
       const min = Math.min(...temperatures);
       const max = Math.max(...temperatures);
-      status += ' Sampled temperature ' + (min === max ? min : min + ' to ' + max) +
-        '°C, peak gust ' + maxGust + ' mph.';
+      status += ' ' + (min === max ? min : min + '–' + max) + '°C · Peak gust ' + maxGust + ' mph.';
     }
     if (missing) status += ' Weather unavailable for ' + missing + ' of ' + scope.length + ' regions.';
     if (weatherState === 'error') status += ' Showing recent model data from before the last failed update.';
