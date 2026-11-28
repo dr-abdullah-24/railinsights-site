@@ -83,51 +83,79 @@
     .wtt-notice strong { color: #92400e; }
     .notice-tag { flex-shrink: 0; font: 700 9px/1 var(--mono); color: var(--amber); border: 1px solid #fcd34d; border-radius: 3px; padding: 2px 5px; letter-spacing: 0.06em; margin-top: 2px; }
 
-    /* ── FILTER PANEL ──────────────────────────────────────────── */
-    .filter-panel { background: white; border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
-    .filter-row-1 { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); align-items: flex-end; }
-    .f-group { display: flex; flex-direction: column; gap: 5px; }
-    .f-label { font: 700 10px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
-    .f-input { height: 44px; border: 1.5px solid var(--border-2); border-radius: var(--r); padding: 0 13px; color: var(--text); font: 500 13px/1 var(--mono); outline: none; transition: border-color 0.15s, box-shadow 0.15s; width: 100%; background: white; }
-    .f-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15,82,186,0.08); }
-    .f-input::placeholder { color: var(--text-4); }
-    .f-select { height: 44px; border: 1.5px solid var(--border-2); border-radius: var(--r); padding: 0 10px; color: var(--text-2); font: 500 12px/1 var(--mono); outline: none; cursor: pointer; background: white; transition: border-color 0.15s; }
-    .f-select:focus { border-color: var(--blue); }
-    .search-btn { height: 44px; padding: 0 20px; background: var(--blue); border: none; border-radius: var(--r); color: white; font: 700 13px/1 var(--font); cursor: pointer; white-space: nowrap; transition: background 0.14s; display: flex; align-items: center; gap: 8px; align-self: flex-end; }
-    .search-btn:hover { background: var(--blue-dark); }
-
-    .filter-row-2 { display: flex; gap: 20px; padding: 12px 16px; flex-wrap: wrap; align-items: center; background: #fbfcfe; }
-    .fg-inline { display: flex; gap: 5px; align-items: center; }
-    .fg-title { font: 700 9px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-4); margin-right: 3px; white-space: nowrap; }
-
-    .type-chip { height: 26px; padding: 0 9px; border: 1px solid var(--border); border-radius: 999px; background: white; color: var(--text-3); font: 700 10px/1 var(--mono); cursor: pointer; letter-spacing: 0.04em; transition: all 0.12s; }
-    .type-chip:hover { border-color: var(--border-2); color: var(--text-2); }
-    .type-chip.on { border-color: currentColor; background: var(--off); }
-    .type-chip[data-t="EXP"].on { color: var(--blue); background: var(--blue-pale); border-color: var(--blue-mid); }
-    .type-chip[data-t="PAX"].on { color: #0891b2; background: #ecfeff; border-color: #a5f3fc; }
-    .type-chip[data-t="ECS"].on { color: #7c3aed; background: #f5f3ff; border-color: #ddd6fe; }
-    .type-chip[data-t="FRT"].on { color: #c2410c; background: #fff7ed; border-color: #fed7aa; }
-    .type-chip[data-t="NPX"].on { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
-    .type-chip[data-t="LL"].on  { color: var(--text-2); background: var(--off-2); border-color: var(--border-2); }
-
-    .day-chip { width: 26px; height: 26px; border: 1px solid var(--border); border-radius: var(--r); background: white; color: var(--text-3); font: 700 10px/1 var(--mono); cursor: pointer; transition: all 0.12s; display: grid; place-items: center; }
-    .day-chip:hover { border-color: var(--border-2); color: var(--text-2); }
-    .day-chip.on { background: var(--blue); border-color: var(--blue); color: white; }
-
-    .sort-btn { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: white; color: var(--text-3); font: 700 10px/1 var(--mono); cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase; transition: all 0.12s; }
-    .sort-btn:hover { border-color: var(--border-2); color: var(--text-2); }
-    .sort-btn.on { background: var(--blue); border-color: var(--blue); color: white; }
-    .dir-btn { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: white; color: var(--text-3); font: 700 10px/1 var(--mono); cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase; transition: all 0.12s; }
-    .dir-btn:hover { border-color: var(--border-2); color: var(--text-2); }
-    .dir-btn.on { background: var(--blue); border-color: var(--blue); color: white; }
-
-    .f-reset { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: white; color: var(--text-3); font: 600 10px/1 var(--mono); cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; transition: all 0.12s; }
-    .f-reset:hover { border-color: #fca5a5; color: #dc2626; background: #fef2f2; }
-
-    /* ── RESULTS BAR ───────────────────────────────────────────── */
-    .results-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
-    .rb-count { font: 600 12px/1 var(--mono); color: var(--text-3); }
+    /* ── TIMETABLE SEARCH ─────────────────────────────────────── */
+    .filter-panel {
+      --search-pad: clamp(14px, 2.2vw, 26px);
+      border: 1px solid #cbcfc7; border-top: 3px solid var(--text);
+      background: #fafaf6; box-shadow: 0 6px 18px rgba(16,19,15,.06);
+    }
+    .filter-heading {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 14px; padding: 14px var(--search-pad) 8px;
+    }
+    .filter-heading h2 { margin: 0; font: 750 clamp(1.2rem, 2vw, 1.5rem)/1.2 var(--font); letter-spacing: -.035em; }
+    .filter-route {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(7.5rem, .55fr) auto; gap: 12px;
+      align-items: end; padding: 8px var(--search-pad) var(--search-pad);
+    }
+    .f-group, .filter-group { min-width: 0; display: grid; align-content: start; gap: 8px; }
+    .f-label { font: 750 .875rem/1.25 var(--font); color: var(--text); }
+    .f-input, .f-select {
+      width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px;
+      border: 1px solid #b6bfb7; border-radius: 4px; color: var(--text); background: #fff;
+      font: 600 1rem/1.2 var(--font);
+    }
+    .f-input::placeholder { color: #65726b; font-weight: 400; }
+    .f-select { font-size: .9375rem; cursor: pointer; }
+    .f-input:focus, .f-select:focus { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: 1px; }
+    .search-btn {
+      min-height: 44px; padding: 8px 18px; border: 1px solid var(--blue); border-radius: 4px;
+      background: var(--blue); color: white; font: 750 .9375rem/1.2 var(--font);
+      display: inline-flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap;
+    }
+    .search-btn:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    .filter-options {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0; border-top: 1px solid #d6d9d2; background: #f0efe8;
+    }
+    .filter-column { min-width: 0; display: grid; align-content: start; gap: 14px; padding: 16px var(--search-pad); }
+    .filter-column + .filter-column { border-left: 1px solid #d6d9d2; }
+    .filter-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+    .type-chip, .day-chip, .sort-btn, .dir-btn {
+      min-height: 36px; padding: 5px 9px; border: 1px solid #c6cec6; border-radius: 4px;
+      background: #fff; color: #374740; font: 650 .875rem/1.15 var(--font); cursor: pointer;
+    }
+    .day-chip { min-width: 36px; }
+    .type-chip:hover, .day-chip:hover, .sort-btn:hover, .dir-btn:hover { border-color: var(--blue); }
+    .type-chip.on, .day-chip.on, .sort-btn.on, .dir-btn.on {
+      background: #e5eefc; color: #174a94; border-color: #7c9ac7; box-shadow: inset 0 -2px 0 #1857c9;
+    }
+    .f-reset {
+      min-height: 36px; padding: 5px 8px; border: 1px solid transparent; border-radius: 4px;
+      background: transparent; color: var(--blue); font: 750 .875rem/1.2 var(--font); cursor: pointer;
+      text-decoration: underline; text-underline-offset: .2em;
+    }
+    .f-reset:hover { background: #e5eefc; }
+    :is(.filter-panel, .results-bar) button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .results-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; padding: 0 4px; }
+    .rb-count { font: 600 .875rem/1.4 var(--mono); color: var(--text-3); }
     .rb-count strong { color: var(--text); font-weight: 700; }
+    .results-sort { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 900px) {
+      .filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filter-column--types { grid-column: 1 / -1; border-bottom: 1px solid #d6d9d2; }
+      .filter-column + .filter-column--days { border-left: 0; }
+    }
+    @media (max-width: 780px) {
+      .filter-route { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search-btn { grid-column: 1 / -1; justify-self: end; }
+    }
+    @media (max-width: 520px) {
+      .filter-route, .filter-options { grid-template-columns: minmax(0, 1fr); }
+      .filter-column + .filter-column { border-left: 0; border-top: 1px solid #d6d9d2; }
+      .filter-column--types { border-bottom: 0; }
+      .search-btn { justify-self: stretch; }
+    }
 
     /* ── SERVICE CARDS ─────────────────────────────────────────── */
     .services-list { display: flex; flex-direction: column; gap: 5px; }
@@ -344,16 +372,13 @@
 
     /* ── RESPONSIVE ────────────────────────────────────────────── */
     @media (max-width: 1100px) { .tool-head { grid-template-columns: 1fr; } .validity-card { min-width: 0; } }
-    @media (max-width: 860px) { .filter-row-1 { grid-template-columns: 1fr 1fr; } .search-btn { grid-column: span 2; justify-content: center; } .svc-summary { grid-template-columns: 130px 1fr; } .svc-meta { display: none; } }
+    @media (max-width: 860px) { .svc-summary { grid-template-columns: 130px 1fr; } .svc-meta { display: none; } }
     @media (max-width: 600px) {
       .nav { padding: 0 16px; }
       .brand-sub { display: none; }
       .nav-link { display: none; }
       .nav-hamburger { display: flex; }
       .shell { padding: 16px 16px 36px; }
-      .filter-row-1 { grid-template-columns: 1fr; }
-      .filter-row-2 { gap: 12px; padding: 12px 14px; }
-      .fg-inline { flex-wrap: wrap; }
       .svc-summary { grid-template-columns: 1fr; gap: 10px; }
       .svc-id { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
       .stops-hdr, .stop-row { grid-template-columns: 18px 1fr 56px 56px 56px; }
@@ -447,75 +472,95 @@
     </span>
   </div>
 
-  <!-- FILTER PANEL -->
-  <div class="filter-panel">
-    <div class="filter-row-1">
+  <form class="filter-panel" id="timetableSearch" role="search" aria-labelledby="searchHeading">
+    <div class="filter-heading">
+      <h2 id="searchHeading">Find scheduled services</h2>
+      <button class="f-reset" id="resetBtn" type="button">Clear filters</button>
+    </div>
+    <div class="filter-route">
       <div class="f-group">
-        <label class="f-label" for="fOri">Origin station</label>
-        <input id="fOri" class="f-input" type="text" placeholder="e.g. LONDON EUSTON" autocomplete="off" list="dl-orig" />
+        <label class="f-label" for="fOri">From location</label>
+        <input id="fOri" class="f-input" type="text" placeholder="e.g. London Euston" autocomplete="off" list="dl-orig">
         <datalist id="dl-orig"></datalist>
       </div>
       <div class="f-group">
-        <label class="f-label" for="fDst">Destination</label>
-        <input id="fDst" class="f-input" type="text" placeholder="e.g. GLASGOW CENTRAL" autocomplete="off" list="dl-dest" />
+        <label class="f-label" for="fDst">To location</label>
+        <input id="fDst" class="f-input" type="text" placeholder="e.g. Glasgow Central" autocomplete="off" list="dl-dest">
         <datalist id="dl-dest"></datalist>
       </div>
       <div class="f-group">
-        <label class="f-label" for="fSta">Calling / passing at</label>
-        <input id="fSta" class="f-input" type="text" placeholder="Any intermediate location" autocomplete="off" list="dl-locs" />
+        <label class="f-label" for="fSta">Calls or passes at</label>
+        <input id="fSta" class="f-input" type="text" placeholder="Any location" autocomplete="off" list="dl-locs">
         <datalist id="dl-locs"></datalist>
       </div>
-      <button class="search-btn" id="searchBtn" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-        Search
+      <div class="f-group">
+        <label class="f-label" for="fHeadcode">Headcode</label>
+        <input id="fHeadcode" class="f-input" type="text" placeholder="e.g. 1A23" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </div>
+      <button class="search-btn" id="searchBtn" type="submit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        Search timetable
       </button>
     </div>
-    <div class="filter-row-2">
-      <div class="fg-inline">
-        <span class="fg-title">Direction</span>
-        <button class="dir-btn on" data-bidir="0" type="button" title="Origin → Destination only">One way</button>
-        <button class="dir-btn" data-bidir="1" type="button" title="Include trains running Destination → Origin; with one station, trains starting or ending there">Both ways</button>
-      </div>
-      <div class="fg-inline">
-        <span class="fg-title">Type</span>
-        <button class="type-chip on" data-t="EXP" title="Express / Special Passenger (1xxx, 9xxx)">EXP</button>
-        <button class="type-chip on" data-t="PAX" title="Ordinary Passenger (2xxx)">PAX</button>
-        <button class="type-chip on" data-t="ECS" title="Empty Coaching Stock (5xxx)">ECS</button>
-        <button class="type-chip on" data-t="FRT" title="Freight (4/6/7xxx)">FRT</button>
-        <button class="type-chip on" data-t="NPX" title="Non-Passenger / Infrastructure (3xxx)">NPX</button>
-        <button class="type-chip on" data-t="LL"  title="Light Locomotive (8xxx)">LL</button>
-      </div>
-      <div class="fg-inline">
-        <span class="fg-title">Day</span>
-        <button class="day-chip" data-d="0" title="Mondays">M</button>
-        <button class="day-chip" data-d="1" title="Tuesdays">T</button>
-        <button class="day-chip" data-d="2" title="Wednesdays">W</button>
-        <button class="day-chip" data-d="3" title="Thursdays">T</button>
-        <button class="day-chip" data-d="4" title="Fridays">F</button>
-        <button class="day-chip" data-d="5" title="Saturdays">S</button>
-        <button class="day-chip" data-d="6" title="Sundays">S</button>
-      </div>
-      <div class="fg-inline">
-        <span class="fg-title">Operator</span>
-        <select class="f-select" id="fToc" style="min-width:155px;"><option value="">All operators</option></select>
-      </div>
-      <div class="fg-inline">
-        <span class="fg-title">Book / Route</span>
-        <select class="f-select" id="fBook" style="min-width:220px;"><option value="">All books</option></select>
-      </div>
-      <div class="fg-inline">
-        <span class="fg-title">Sort</span>
-        <button class="sort-btn on" data-sort="time">Depart</button>
-        <button class="sort-btn" data-sort="duration">Duration</button>
-        <button class="sort-btn" data-sort="headcode">Headcode</button>
-      </div>
-      <button class="f-reset" id="resetBtn" type="button">Clear all</button>
-    </div>
-  </div>
 
-  <!-- RESULTS BAR -->
+    <div class="filter-options">
+      <div class="filter-column filter-column--types">
+        <div class="filter-group" role="group" aria-labelledby="filterTypeLabel">
+          <span class="f-label" id="filterTypeLabel">Service type</span>
+          <div class="filter-buttons">
+            <button class="type-chip on" data-t="EXP" type="button" aria-pressed="true">Express passenger</button>
+            <button class="type-chip on" data-t="PAX" type="button" aria-pressed="true">Stopping passenger</button>
+            <button class="type-chip on" data-t="FRT" type="button" aria-pressed="true">Freight</button>
+            <button class="type-chip on" data-t="ECS" type="button" aria-pressed="true">Empty stock</button>
+            <button class="type-chip on" data-t="NPX" type="button" aria-pressed="true">Non-passenger</button>
+            <button class="type-chip on" data-t="LL" type="button" aria-pressed="true">Light locomotive</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-column filter-column--days">
+        <div class="filter-group" role="group" aria-labelledby="filterDirectionLabel">
+          <span class="f-label" id="filterDirectionLabel">Direction</span>
+          <div class="filter-buttons">
+            <button class="dir-btn on" data-bidir="0" type="button" aria-pressed="true">One way</button>
+            <button class="dir-btn" data-bidir="1" type="button" aria-pressed="false" title="Include services in the reverse direction">Both ways</button>
+          </div>
+        </div>
+        <div class="filter-group" role="group" aria-labelledby="filterDaysLabel">
+          <span class="f-label" id="filterDaysLabel">Running days</span>
+          <div class="filter-buttons">
+            <button class="day-chip" data-d="0" type="button" aria-label="Monday" aria-pressed="false">Mon</button>
+            <button class="day-chip" data-d="1" type="button" aria-label="Tuesday" aria-pressed="false">Tue</button>
+            <button class="day-chip" data-d="2" type="button" aria-label="Wednesday" aria-pressed="false">Wed</button>
+            <button class="day-chip" data-d="3" type="button" aria-label="Thursday" aria-pressed="false">Thu</button>
+            <button class="day-chip" data-d="4" type="button" aria-label="Friday" aria-pressed="false">Fri</button>
+            <button class="day-chip" data-d="5" type="button" aria-label="Saturday" aria-pressed="false">Sat</button>
+            <button class="day-chip" data-d="6" type="button" aria-label="Sunday" aria-pressed="false">Sun</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-column">
+        <div class="f-group">
+          <label class="f-label" for="fToc">Operator</label>
+          <select class="f-select" id="fToc"><option value="">All operators</option></select>
+        </div>
+        <div class="f-group">
+          <label class="f-label" for="fBook">Timetable book</label>
+          <select class="f-select" id="fBook"><option value="">All books</option></select>
+        </div>
+      </div>
+    </div>
+  </form>
+
   <div class="results-bar">
-    <div class="rb-count" id="rbCount">Loading timetable…</div>
+    <div class="rb-count" id="rbCount" role="status">Loading timetable…</div>
+    <div class="results-sort" role="group" aria-labelledby="sortLabel">
+      <span class="f-label" id="sortLabel">Sort by</span>
+      <div class="filter-buttons">
+        <button class="sort-btn on" data-sort="time" type="button" aria-pressed="true">Departure</button>
+        <button class="sort-btn" data-sort="duration" type="button" aria-pressed="false">Duration</button>
+        <button class="sort-btn" data-sort="headcode" type="button" aria-pressed="false">Headcode</button>
+      </div>
+    </div>
   </div>
 
   <!-- SERVICE LIST -->
@@ -972,10 +1017,12 @@ function applyFilter() {
   const fOri  = (document.getElementById('fOri').value||'').toLowerCase().trim();
   const fDst  = (document.getElementById('fDst').value||'').toLowerCase().trim();
   const fSta  = (document.getElementById('fSta').value||'').toLowerCase().trim();
+  const fHeadcode = document.getElementById('fHeadcode').value.trim().toUpperCase();
   const fToc  = (document.getElementById('fToc').value||'').toLowerCase().trim();
   APP.book    = (document.getElementById('fBook').value||'').trim();
 
   APP.filtered = APP.all.filter(s => {
+    if (fHeadcode && !s.headcode.trim().toUpperCase().startsWith(fHeadcode)) return false;
     if (!APP.types.has(s.type)) return false;
     if (APP.days.size>0 && ![...APP.days].some(d=>s.days[d]===1)) return false;
     if ((fOri || fDst) && !routeMatch(s, fOri, fDst)
@@ -1328,9 +1375,15 @@ async function loadData() {
 }
 
 // ── Events ───────────────────────────────────────────────────────
-document.getElementById('searchBtn').addEventListener('click',()=>{applyFilter();render();});
-['fOri','fDst','fSta'].forEach(id=>{
-  document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){applyFilter();render();}});
+function setFilterButton(button, active) {
+  button.classList.toggle('on', active);
+  button.setAttribute('aria-pressed', String(active));
+}
+
+document.getElementById('timetableSearch').addEventListener('submit', event => {
+  event.preventDefault();
+  applyFilter();
+  render();
 });
 document.getElementById('fToc').addEventListener('change',()=>{applyFilter();render();});
 document.getElementById('fBook').addEventListener('change',()=>{applyFilter();render();});
@@ -1338,8 +1391,9 @@ document.getElementById('fBook').addEventListener('change',()=>{applyFilter();re
 document.querySelectorAll('.type-chip').forEach(b=>{
   b.addEventListener('click',()=>{
     const t=b.dataset.t;
-    if(APP.types.has(t)){APP.types.delete(t);b.classList.remove('on');}
-    else{APP.types.add(t);b.classList.add('on');}
+    if(APP.types.has(t)) APP.types.delete(t);
+    else APP.types.add(t);
+    setFilterButton(b, APP.types.has(t));
     applyFilter();render();
   });
 });
@@ -1347,8 +1401,9 @@ document.querySelectorAll('.type-chip').forEach(b=>{
 document.querySelectorAll('.day-chip').forEach(b=>{
   b.addEventListener('click',()=>{
     const d=Number(b.dataset.d);
-    if(APP.days.has(d)){APP.days.delete(d);b.classList.remove('on');}
-    else{APP.days.add(d);b.classList.add('on');}
+    if(APP.days.has(d)) APP.days.delete(d);
+    else APP.days.add(d);
+    setFilterButton(b, APP.days.has(d));
     applyFilter();render();
   });
 });
@@ -1356,7 +1411,7 @@ document.querySelectorAll('.day-chip').forEach(b=>{
 document.querySelectorAll('.sort-btn').forEach(b=>{
   b.addEventListener('click',()=>{
     APP.sort=b.dataset.sort;
-    document.querySelectorAll('.sort-btn').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.sort-btn').forEach(x=>setFilterButton(x, x===b));
     applyFilter();render();
   });
 });
@@ -1364,24 +1419,25 @@ document.querySelectorAll('.sort-btn').forEach(b=>{
 document.querySelectorAll('.dir-btn').forEach(b=>{
   b.addEventListener('click',()=>{
     APP.bidir = b.dataset.bidir==='1';
-    document.querySelectorAll('.dir-btn').forEach(x=>x.classList.toggle('on',x===b));
+    document.querySelectorAll('.dir-btn').forEach(x=>setFilterButton(x, x===b));
     applyFilter();render();
   });
 });
 
 document.getElementById('resetBtn').addEventListener('click',()=>{
   APP.bidir=false;
-  document.querySelectorAll('.dir-btn').forEach(x=>x.classList.toggle('on',x.dataset.bidir==='0'));
+  document.querySelectorAll('.dir-btn').forEach(x=>setFilterButton(x, x.dataset.bidir==='0'));
   document.getElementById('fOri').value='';
   document.getElementById('fDst').value='';
   document.getElementById('fSta').value='';
+  document.getElementById('fHeadcode').value='';
   document.getElementById('fToc').value='';
   document.getElementById('fBook').value='';
   APP.types=new Set(['EXP','PAX','ECS','FRT','NPX','LL']);
   APP.book='';
   APP.days.clear();
-  document.querySelectorAll('.type-chip').forEach(b=>b.classList.add('on'));
-  document.querySelectorAll('.day-chip').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.type-chip').forEach(b=>setFilterButton(b, true));
+  document.querySelectorAll('.day-chip').forEach(b=>setFilterButton(b, false));
   applyFilter();render();
 });
 

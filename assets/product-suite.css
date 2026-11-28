@@ -346,13 +346,6 @@ body.product-app {
 /* Working Timetable Finder */
 .timetable-intelligence .brand-sub::before { content: '04 / '; color: rgba(255,255,255,.45); }
 .timetable-intelligence .wtt-notice { border-radius: 0; border-left: 4px solid var(--ri-orange); background: #fff1eb; }
-.timetable-intelligence .filter-panel { border: 1px solid var(--ri-ink); border-radius: 0; box-shadow: 6px 6px 0 var(--ri-ink); }
-.timetable-intelligence .filter-row-1 { background: var(--ri-white); }
-.timetable-intelligence .filter-row-2 { background: #e5e4dc; border-color: var(--ri-line); }
-.timetable-intelligence .search-btn { background: var(--ri-blue); border-color: var(--ri-blue); }
-.timetable-intelligence .type-chip.on,
-.timetable-intelligence .sort-btn.on { background: var(--ri-ink); color: white; border-color: var(--ri-ink); }
-.timetable-intelligence .day-chip.on { background: var(--ri-signal); color: var(--ri-ink); border-color: var(--ri-ink); }
 .timetable-intelligence .results-bar { margin-top: 30px; border-color: var(--ri-ink); }
 .timetable-intelligence .service-card { border-radius: 0; border-color: var(--ri-line); box-shadow: none; }
 .timetable-intelligence .service-card:hover { border-color: var(--ri-blue); box-shadow: 4px 4px 0 var(--ri-blue); transform: translate(-2px,-2px); }
@@ -409,7 +402,6 @@ body.product-app {
   .signal-desk .results-panel { border: 1px solid var(--ri-ink); }
   .signal-desk .detail-panel { border: 1px solid var(--ri-ink); }
   .timetable-intelligence .wtt-notice { font-size: 11px; line-height: 1.55; }
-  .timetable-intelligence .filter-panel { box-shadow: 4px 4px 0 var(--ri-ink); }
 }
 
 @media (max-width: 430px) {

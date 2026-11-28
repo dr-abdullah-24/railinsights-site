@@ -3,6 +3,7 @@ Build script: converts data/wtt_stops.csv → data/wtt_data.json
 
 Run once from the railinsights-site folder:
     python scripts/build_wtt.py
+    node scripts/build-wtt-routes.cjs
 
 Output is a compact indexed JSON (~30-50 MB) that the page fetches directly.
 """

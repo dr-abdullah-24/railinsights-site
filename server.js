@@ -24,6 +24,7 @@ const WebSocket  = require('ws');
 const http       = require('http');
 const fs         = require('fs');
 const vm         = require('vm');
+const { gunzipSync } = require('node:zlib');
 
 // ── Berth lookup ─────────────────────────────────────────────────────────────
 const berthJs = fs.readFileSync('./data/berth-locations.js', 'utf8');
@@ -47,13 +48,15 @@ const RailPosition = require('./assets/rail-position.js');
 const qualityContext = { window: {} };
 vm.runInNewContext(fs.readFileSync('./data/berth-quality.js', 'utf8'), qualityContext);
 const positionQuality = qualityContext.window.BERTH_QUALITY;
+const { createRouteLookup } = require('./assets/wtt-routes.js');
+const findScheduledRoute = createRouteLookup(JSON.parse(gunzipSync(fs.readFileSync('./data/wtt_routes.json.gz'))));
 
 // ── Train state ───────────────────────────────────────────────────────────────
 // headcode → { lat, lon, name, td, berth, type, ts }
 const trainState = new Map();
 // headcode → { delay: number (mins, + = late), status: string, ts: number }
 const trustState = new Map();
-// headcode → CIF schedule UID (from 0001 activation messages)
+// headcode → activation identity and CIF schedule UID
 const uidMap = new Map();
 const sessionCancelCounts = { all: 0, freight: 0, passenger: 0 };
 
@@ -102,7 +105,11 @@ function handleTRUST(msg) {
   if (header.msg_type === '0001') {
     const previous = trustState.get(hc);
     if (previous?.trainId && previous.trainId !== trainId) trustState.delete(hc);
-    if (body.train_uid) uidMap.set(hc, body.train_uid);
+    const uid = body.train_uid || null;
+    uidMap.set(hc, { trainId, uid });
+    if (previous?.trainId === trainId) {
+      previous.route = findScheduledRoute({ headcode: hc, uid, serviceCode: previous.serviceCode, planned: previous.planned });
+    }
     return;
   }
 
@@ -112,16 +119,21 @@ function handleTRUST(msg) {
     if (!isNaN(delay)) {
       const existing = trustState.get(hc);
       const prev = existing?.trainId === trainId ? existing : {};
+      const activation = uidMap.get(hc);
+      const uid = activation?.trainId === trainId ? activation.uid : null;
+      const planned = body.planned_timestamp ? Number(body.planned_timestamp) : null;
+      const serviceCode = body.train_service_code || prev.serviceCode || '';
       trustState.set(hc, {
         trainId,
         delay,
         status,
-        planned:     body.planned_timestamp    ? Number(body.planned_timestamp)    : null,
+        planned,
         actual:      body.actual_timestamp     ? Number(body.actual_timestamp)     : null,
         nextRunMin:  body.next_report_run_time ? Number(body.next_report_run_time) : null,
         eventType:   body.event_type  || '',
         platform:    body.platform    || '',
-        serviceCode: body.train_service_code  || prev.serviceCode || '',
+        serviceCode,
+        route: findScheduledRoute({ headcode: hc, uid, serviceCode, planned }),
         cancelled:   prev.cancelled || false,
         cancelCode:  prev.cancelCode || '',
         cancelledAt: prev.cancelledAt,
@@ -205,10 +217,13 @@ function buildPayload() {
   const trains = {};
   for (const [hc, t] of trainState) {
     const trust = trustState.get(hc);
+    const activation = uidMap.get(hc);
+    const uid = (!trust || activation?.trainId === trust.trainId) ? activation?.uid || null : null;
     trains[hc] = trust ? {
       ...t,
-      uid:         uidMap.get(hc) || null,
+      uid,
       serviceCode: trust.serviceCode || null,
+      ...(trust.route ? { scheduledOrigin: trust.route.origin, scheduledDestination: trust.route.destination } : {}),
       delay:       trust.delay,
       delayTs:     trust.ts,
       delayStatus: trust.status,
@@ -219,7 +234,7 @@ function buildPayload() {
       platform:    trust.platform,
       cancelled:   trust.cancelled  || false,
       cancelCode:  trust.cancelCode || '',
-    } : { ...t, uid: uidMap.get(hc) || null, serviceCode: null };
+    } : { ...t, uid, serviceCode: null };
   }
   return JSON.stringify({
     type: 'state', trains, count: trainState.size,
