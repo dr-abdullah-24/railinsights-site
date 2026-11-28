@@ -237,6 +237,10 @@
     .context-list strong, .context-list a { font-size: .9375rem; }
     .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
     .context-list:empty { margin: 0; }
+    .weather-readings { margin-block: 10px; }
+    .weather-readings summary { color: var(--text); font-size: .875rem; cursor: pointer; }
+    .weather-readings summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+    .weather-readings .context-list { max-height: 15rem; overflow: auto; }
     .dashboard-details summary { gap: 12px; list-style: none; cursor: pointer; }
     .dashboard-details summary::-webkit-details-marker { display: none; }
     .dashboard-details summary:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
@@ -501,6 +505,10 @@
       <p class="context-note">Open-Meteo samples one point per rail region.</p>
       <p class="context-note" id="weatherStatus" role="status">Fetching weather…</p>
       <ul class="context-list" id="weatherList"></ul>
+      <details class="weather-readings" id="weatherReadings" hidden>
+        <summary id="weatherReadingsLabel">Regional readings</summary>
+        <ul class="context-list" id="weatherReadingsList"></ul>
+      </details>
       <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
     </div>
   </section>
@@ -1320,16 +1328,19 @@ function renderWeather() {
   const selected = selectedZones.size > 0;
   const scope = selected ? ZONES.filter(zone => selectedZones.has(zone.id)) : ZONES;
   const now = Date.now();
-  const available = scope.map(zone => ({ zone, weather: currentWeather(zone.id, now) })).filter(entry => entry.weather);
-  const visible = (selected ? available : available.filter(entry => entry.weather.alerts.length))
-    .sort((a, b) => Number(b.weather.alerts.length > 0) - Number(a.weather.alerts.length > 0) || a.zone.name.localeCompare(b.zone.name));
+  const available = scope.map(zone => ({ zone, weather: currentWeather(zone.id, now) }))
+    .filter(entry => entry.weather)
+    .sort((a, b) => Number(b.weather.alerts.length > 0) - Number(a.weather.alerts.length > 0)
+      || a.zone.name.localeCompare(b.zone.name));
+  const flagged = available.filter(entry => entry.weather.alerts.length);
+  const otherReadings = selected ? [] : available.filter(entry => !entry.weather.alerts.length);
   const missing = scope.length - available.length;
   let status;
   if (!available.length) {
     status = weatherState === 'loading' ? 'Fetching weather…' : 'Current weather is unavailable for this view.';
   } else {
     status = selected ? 'Conditions for selected regions.'
-      : visible.length ? 'Local weather flags in ' + visible.length + ' sampled region' + (visible.length === 1 ? '.' : 's.')
+      : flagged.length ? 'Local weather flags in ' + flagged.length + ' sampled region' + (flagged.length === 1 ? '.' : 's.')
       : 'No local weather flags at the sampled points.';
     if (!selected) {
       const temperatures = available.map(entry => Math.round(entry.weather.temperature));
@@ -1344,17 +1355,22 @@ function renderWeather() {
   }
   const statusElement = document.getElementById('weatherStatus');
   if (statusElement.textContent !== status) statusElement.textContent = status;
-  document.getElementById('weatherList').innerHTML = visible.map(({zone, weather}) => {
-    const readings = [
-      Math.round(weather.temperature) + '°C',
-      'gusts ' + Math.round(weather.gusts) + ' mph',
-      weather.precipitation.toFixed(1) + ' mm in ' + weather.interval / 60 + ' min',
-      'model time ' + formatTime(weather.at) + ' UK',
-    ].join(' · ');
-    return '<li><strong>' + esc(zone.name) + '</strong>' +
-      (weather.alerts.length ? '<small>' + esc(weather.alerts.join(' · ')) + '</small>' : '') +
-      '<small>' + esc(readings) + '</small></li>';
-  }).join('');
+  document.getElementById('weatherList').innerHTML = (selected ? available : flagged).map(weatherRow).join('');
+  document.getElementById('weatherReadings').hidden = !otherReadings.length;
+  set('weatherReadingsLabel', (flagged.length ? 'Other regional readings' : 'Regional readings') + ' (' + otherReadings.length + ')');
+  document.getElementById('weatherReadingsList').innerHTML = otherReadings.map(weatherRow).join('');
+}
+
+function weatherRow({ zone, weather }) {
+  const readings = [
+    Math.round(weather.temperature) + '°C',
+    'gusts ' + Math.round(weather.gusts) + ' mph',
+    weather.precipitation.toFixed(1) + ' mm in ' + weather.interval / 60 + ' min',
+    'model time ' + formatTime(weather.at) + ' UK',
+  ].join(' · ');
+  return '<li><strong>' + esc(zone.name) + '</strong>' +
+    (weather.alerts.length ? '<small>' + esc(weather.alerts.join(' · ')) + '</small>' : '') +
+    '<small>' + esc(readings) + '</small></li>';
 }
 
 const INCIDENTS_URL = new URL('/rail-incidents', WS_URL.replace(/^ws/, 'http'));
