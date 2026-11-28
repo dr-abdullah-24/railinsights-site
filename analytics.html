@@ -168,14 +168,17 @@
     .zb-chip .control-icon { color: var(--zone-colour); width: 16px; height: 16px; }
     .zb-chip[aria-pressed="true"] .control-icon { color: currentColor; }
     .zone-bar .empty-msg { padding: 0; }
-    .main, .conditions-stack { display: grid; gap: 18px; min-width: 0; }
+    .main { display: grid; gap: 18px; min-width: 0; }
     .insight-layout, .detail-grid {
-      display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      display: grid;
       gap: 18px; align-items: start; min-width: 0;
     }
-    .insight-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: stretch; }
-    .conditions-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .comparison-panel[hidden] + .conditions-stack, .regions-panel { grid-column: 1 / -1; }
+    .insight-layout { grid-template-columns: minmax(0, 5fr) minmax(0, 3.5fr) minmax(0, 3.5fr); }
+    .insight-layout:has(.comparison-panel[hidden]),
+    .insight-layout:has(.weather-readings[open]:not([hidden])) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .insight-layout:has(.weather-readings[open]:not([hidden])) .weather-panel,
+    .insight-layout:has(.weather-readings[open]:not([hidden])) .comparison-panel[hidden] + .incidents-panel,
+    .regions-panel { grid-column: 1 / -1; }
     .panel {
       min-width: 0;
       border: 1px solid var(--border);
@@ -256,14 +259,18 @@
     .dashboard-details summary:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
     .dashboard-details summary .control-icon { color: var(--text-2); flex-shrink: 0; }
     .dashboard-details[open] summary .control-icon { transform: rotate(180deg); }
-    .detail-grid { padding: 14px; }
+    .detail-grid { padding: 14px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .control-areas, .detail-grid:has(.trend-wrap[hidden]) .delay-distribution { grid-column: 1 / -1; }
+    .control-areas { padding-top: 12px; border-top: 1px solid var(--border); }
     .detail-grid h3 { margin-bottom: 10px; font-size: 1rem; }
     .detail-grid .trend-wrap h3 { margin-bottom: 0; }
     @media (max-width: 1050px) {
-      .insight-layout { grid-template-columns: minmax(0, 1fr); }
+      .insight-layout,
+      .insight-layout:has(.comparison-panel[hidden]),
+      .insight-layout:has(.weather-readings[open]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 760px) {
-      .detail-grid, .conditions-stack { grid-template-columns: minmax(0, 1fr); }
+      .detail-grid { grid-template-columns: minmax(0, 1fr); }
       .delay-table th, .delay-table td { padding-inline: 12px; }
     }
     @media (max-width: 520px) {
@@ -287,7 +294,7 @@
     .wallboard .delays-panel .delay-table { font-size: clamp(1rem, 1.05vw, 1.3rem); }
     .wallboard .delay-headcode { font-size: 1em; }
     .wallboard .delay-value { font-size: 1.1em; }
-    .wallboard .conditions-stack .context-list { max-height: 10rem; overflow-y: auto; }
+    .wallboard .incidents-panel .context-list { max-height: 10rem; overflow-y: auto; }
     @media (min-width: 1100px) and (min-height: 650px) {
       .wallboard .dashboard { height: 100dvh; display: flex; flex-direction: column; }
       .wallboard .main {
@@ -298,13 +305,13 @@
       .wallboard .delays-panel .table-wrap { flex: 1; max-height: none; }
       .wallboard .insight-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; overflow-y: auto; height: 100%; }
       .wallboard .insight-layout > * { flex-shrink: 0; }
-      .wallboard .conditions-stack { order: -1; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .wallboard .conditions-stack [aria-labelledby="incidents-heading"] { order: -1; }
+      .wallboard .weather-panel { order: -1; }
+      .wallboard .incidents-panel { order: -2; }
       .wallboard .region-table { min-width: 36rem; }
     }
     @media (min-width: 1100px) and (min-height: 650px) and (max-height: 820px) {
-      .wallboard .conditions-stack .panel-body { max-height: 106px; overflow: auto; }
-      .wallboard .conditions-stack .context-list { max-height: none; }
+      .wallboard .incidents-panel .panel-body, .wallboard .weather-panel .panel-body { max-height: 106px; overflow: auto; }
+      .wallboard .incidents-panel .context-list { max-height: none; }
     }
 
     .panel-head {
@@ -348,11 +355,12 @@
     .dist-count { color: var(--text); text-align: right; }
     .dist-track { height: 10px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
     .dist-fill { height: 100%; border-radius: inherit; transition: width .3s ease; }
-    .trend-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .trend-wrap svg { display: block; width: 100%; height: 54px; margin-top: 8px; }
+    .trend-wrap svg { display: block; width: 100%; height: 96px; margin-top: 8px; }
     .trend-wrap svg[hidden] { display: none; }
     .trend-stat { color: var(--text-2); font-size: .875rem; margin-top: 6px; }
     .control-area-table { min-width: 24rem; }
+    .control-area-table tbody :is(th, td) { padding-block: 8px; }
+    .control-area-code { margin-inline-start: 7px; color: var(--text-2); font: 500 .75rem var(--mono); white-space: nowrap; }
 
     /* ── SCROLLBAR ─────────────────────────────────────────────── */
     * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
@@ -527,8 +535,17 @@
     </div>
   </section>
 
-  <aside class="conditions-stack" aria-label="Weather and disruptions">
-  <section class="panel" aria-labelledby="weather-heading">
+  <section class="panel incidents-panel" aria-labelledby="incidents-heading">
+    <div class="panel-head"><h2 class="context-title" id="incidents-heading">Confirmed rail disruptions</h2></div>
+    <div class="panel-body">
+      <p class="context-note">National Rail reports across the passenger network.</p>
+      <p class="context-note" id="incidentsStatus" role="status">Checking the incident feed…</p>
+      <ul class="context-list" id="incidentsList"></ul>
+      <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail disruption updates</a>
+    </div>
+  </section>
+
+  <section class="panel weather-panel" aria-labelledby="weather-heading">
     <div class="panel-head"><h2 class="context-title" id="weather-heading">Regional weather</h2></div>
     <div class="panel-body">
       <p class="context-note">Open-Meteo samples one point per rail region.</p>
@@ -552,18 +569,6 @@
     </div>
   </section>
 
-  <section class="panel" aria-labelledby="incidents-heading">
-    <div class="panel-head"><h2 class="context-title" id="incidents-heading">Confirmed rail disruptions</h2></div>
-    <div class="panel-body">
-      <p class="context-note">National Rail reports across the passenger network.</p>
-      <p class="context-note" id="incidentsStatus" role="status">Checking the incident feed…</p>
-      <ul class="context-list" id="incidentsList"></ul>
-      <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail disruption updates</a>
-    </div>
-  </section>
-
-  </aside>
-
   <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
     <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
     <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
@@ -585,20 +590,20 @@
       <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron"></use></svg>
     </summary>
     <div class="detail-grid">
-      <div>
+      <div class="delay-distribution">
         <h3>Delay duration</h3>
         <div id="distChart"></div>
-        <div class="trend-wrap" data-hide-for="freight">
-          <h3>Passenger timing trend</h3>
-          <p class="trend-stat" id="trendSummary"></p>
-          <svg viewBox="0 0 260 52" preserveAspectRatio="none" aria-hidden="true" id="trendChart" hidden>
-            <polygon id="trendFill" fill="rgba(217,255,67,0.07)" points=""/>
-            <polyline id="trendLine" fill="none" stroke="var(--signal)" stroke-width="1.5"
-              stroke-linejoin="round" stroke-linecap="round" points=""/>
-          </svg>
-        </div>
       </div>
-      <div>
+      <div class="trend-wrap" data-hide-for="freight">
+        <h3>Passenger timing trend</h3>
+        <p class="trend-stat" id="trendSummary"></p>
+        <svg viewBox="0 0 260 52" preserveAspectRatio="none" aria-hidden="true" id="trendChart" hidden>
+          <polygon id="trendFill" fill="rgba(217,255,67,0.07)" points=""/>
+          <polyline id="trendLine" fill="none" stroke="var(--signal)" stroke-width="1.5" vector-effect="non-scaling-stroke"
+            stroke-linejoin="round" stroke-linecap="round" points=""/>
+        </svg>
+      </div>
+      <div class="control-areas">
         <h3 id="control-areas-heading">Lateness by current control area</h3>
         <div class="table-wrap" role="region" aria-labelledby="control-areas-heading" tabindex="0">
           <table class="delay-table control-area-table">
@@ -1118,7 +1123,7 @@ function renderDelayBreakdown({ scoped, bands, areas }) {
   const topAreas = [...areas].sort(([codeA, a], [codeB, b]) =>
     b.delayMinutes - a.delayMinutes || b.late - a.late || codeA.localeCompare(codeB)).slice(0, 8);
   document.getElementById('controlAreaDelays').innerHTML = topAreas.length ? topAreas.map(([td, area]) =>
-    `<tr><th scope="row">${esc(TD_NAMES[td] || td)}${TD_NAMES[td] ? ' <small class="delay-detail">' + esc(td) + '</small>' : ''}</th>
+    `<tr><th scope="row">${esc(TD_NAMES[td] || td)}${TD_NAMES[td] ? ' <small class="control-area-code">' + esc(td) + '</small>' : ''}</th>
       <td>${area.late}</td><td>${Math.round(area.delayMinutes).toLocaleString('en-GB')}</td></tr>`
   ).join('') : '<tr><td class="empty-msg" colspan="3">No reported delays with a control area.</td></tr>';
 
