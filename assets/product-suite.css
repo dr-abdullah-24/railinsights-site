@@ -207,10 +207,10 @@ body.product-app {
 .product-map .search-results .search-empty { color: #686d64; }
 .product-map .panel-fab { border-radius: 0; background: var(--ri-ink); color: white; border: 1px solid var(--ri-signal); }
 
-/* Network Atlas */
+/* Track and Platform Map */
 .network-atlas .brand-sub::before { content: '01 / '; color: rgba(255,255,255,.45); }
 .network-atlas .side-panel::before {
-  content: 'NETWORK ATLAS / LAYER CONTROL';
+  content: 'LAYER CONTROL';
   display: block;
   padding: 15px 18px;
   color: rgba(255,255,255,.45);
@@ -221,7 +221,7 @@ body.product-app {
 .network-atlas .loading-bar { background: var(--ri-signal); }
 .network-atlas .leaflet-control-zoom a { border-radius: 0 !important; }
 
-/* Live Operations */
+/* Live Train Plotter */
 .live-operations .brand-sub::before { content: '03 / '; color: rgba(255,255,255,.45); }
 .live-operations .kpi-strip {
   min-height: 68px;
@@ -320,7 +320,7 @@ body.product-app {
 .product-document .status-line,
 .product-document .vc-divider { border-color: rgba(16,19,15,.2); }
 
-/* Signal Desk */
+/* Berth Location Lookup */
 .signal-desk .brand-sub::before { content: '02 / '; color: rgba(255,255,255,.45); }
 .signal-desk .search-panel {
   padding: 0;
@@ -343,7 +343,7 @@ body.product-app {
 .signal-desk .panel-head { background: var(--ri-ink); color: white; border: 0; }
 .signal-desk .panel-head .panel-meta { color: rgba(255,255,255,.5); }
 
-/* Timetable Intelligence */
+/* Working Timetable Finder */
 .timetable-intelligence .brand-sub::before { content: '04 / '; color: rgba(255,255,255,.45); }
 .timetable-intelligence .wtt-notice { border-radius: 0; border-left: 4px solid var(--ri-orange); background: #fff1eb; }
 .timetable-intelligence .filter-panel { border: 1px solid var(--ri-ink); border-radius: 0; box-shadow: 6px 6px 0 var(--ri-ink); }
@@ -364,6 +364,18 @@ body.product-app {
   .product-app .brand-mark img { width: 145px; }
   .product-app .nav-btn,
   .product-app .nav-link { padding: 0 11px; font-size: 9px; }
+}
+
+@media (min-width: 761px) and (max-width: 1520px) {
+  .live-operations .app-header .brand,
+  .network-atlas .app-header .brand { min-width: 0; }
+  .live-operations .app-header .brand-text,
+  .network-atlas .app-header .brand-text { display: none; }
+  .live-operations .app-header .nav-actions,
+  .network-atlas .app-header .nav-actions { flex-shrink: 1; min-width: 0; }
+  .network-atlas .header-search { min-width: 110px; }
+  .live-operations .app-header .nav-btn,
+  .network-atlas .app-header .nav-btn { text-align: center; line-height: 1.2; }
 }
 
 @media (max-width: 760px) {
@@ -417,7 +429,7 @@ body.product-app {
   .network-atlas .side-panel::before { padding: 12px 14px; font-size: 8px; }
 }
 
-/* Live Operations / national digital twin */
+/* Live Train Plotter / national digital twin */
 .live-operations {
   --twin-bg: #090d0b;
   --twin-panel: #111712;

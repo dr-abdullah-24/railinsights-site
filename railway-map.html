@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Network Atlas | UK Rail Infrastructure Intelligence | Rail Insights</title>
+  <title>Track and Platform Map | Rail Insights</title>
   <meta name="description" content="Interactive UK railway map showing all rail tracks, stations and platforms from live OpenStreetMap data. Search any station and explore the full British rail network." />
   <link rel="canonical" href="https://railinsights.co.uk/railway-map.html" />
   <link rel="icon" href="assets/brand-icon-32.png" type="image/png" sizes="32x32" />
@@ -384,9 +384,9 @@
       .panel-fab { display: flex; }
       .panel-handle { display: block; }
       .panel-close-btn { display: flex; }
-      .header-search { max-width: none; flex: 1; }
+      .header-search { min-width: 0; max-width: none; flex: 1; }
       .nav-actions .nav-btn:not(.primary) { display: none; }
-      .brand-text { display: none; }
+      .network-atlas .app-header .brand-text { display: none; }
     }
   </style>
   <link rel="stylesheet" href="assets/product-suite.css" />
@@ -399,7 +399,7 @@
       <img src="assets/rail-insights-logo-reversed.png" alt="Rail Insights" />
       <div class="brand-text">
         <span class="brand-name">Rail <span>Insights</span></span>
-        <span class="brand-sub">Network Atlas / Infrastructure Intelligence</span>
+        <span class="brand-sub">Track and Platform Map / Infrastructure Intelligence</span>
       </div>
     </a>
 
@@ -413,10 +413,10 @@
     </div>
 
     <div class="nav-actions">
-      <a class="nav-btn active" href="railway-map.html">Network Atlas</a>
-      <a class="nav-btn" href="berth-map.html">Signal Desk</a>
-      <a class="nav-btn" href="live-trains.html">Live Operations</a>
-      <a class="nav-btn" href="wtt.html">Timetable Intel.</a>
+      <a class="nav-btn active" href="railway-map.html">Track and Platform Map</a>
+      <a class="nav-btn" href="berth-map.html">Berth Location Lookup</a>
+      <a class="nav-btn" href="live-trains.html">Live Train Plotter</a>
+      <a class="nav-btn" href="wtt.html">Working Timetable Finder</a>
       <a class="nav-btn primary" href="index.html#contact">Partner access</a>
     </div>
   </nav>

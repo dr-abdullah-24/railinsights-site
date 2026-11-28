@@ -1,14 +1,14 @@
-# Congestion analysis
+# Delay Cluster Viewer
 
-Open `congestion.html` from the Analytics navigation or its Zone Congestion card.
-The page uses the same TD/TRUST WebSocket bridge as Analytics. It does not supply
+For development, open `congestion.html` directly. The homepage and Live Service Performance label the tool “Coming soon”.
+The page uses the same TD/TRUST WebSocket bridge as Live Service Performance. It does not supply
 demo observations when a feed is unavailable.
 
 ## Deploy together
 
 Publish the page and its three `assets/congestion*` files with the updated
 `analytics.html`, `assets/rail-position.js` and `data/berth-quality.js`. The
-Network Twin also consumes these shared position files. Restart/redeploy `server.js` alongside them: state payloads now
+Live Train Plotter also consumes these shared position files. Restart/redeploy `server.js` alongside them: state payloads now
 include `delayTs`, the bridge receipt time for the latest TRUST update, and TRUST
 updates trigger a broadcast. Existing clients may ignore this additive field.
 An older bridge remains supported: reported delays without timestamps are visible

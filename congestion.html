@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Congestion Analysis | Rail Insights</title>
+  <title>Delay Cluster Viewer | Rail Insights</title>
   <meta name="description" content="Explore rail delay clusters, affected services and geographic context using TD and TRUST observations.">
   <link rel="icon" href="assets/brand-icon-32.png">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="assets/congestion.css">
 </head>
 <body>
-  <header><a href="index.html"><img src="assets/rail-insights-logo-reversed.png" alt="Rail Insights"></a><nav aria-label="Main"><a href="live-trains.html">Network Twin</a><a href="analytics.html">Analytics</a><a href="congestion.html" aria-current="page">Congestion</a></nav><span id="feed" role="status">Connecting…</span></header>
+  <header><a href="index.html"><img src="assets/rail-insights-logo-reversed.png" alt="Rail Insights"></a><nav aria-label="Main"><a href="live-trains.html">Live Train Plotter</a><a href="analytics.html">Live Service Performance</a><span aria-current="page">Delay Cluster Viewer</span></nav><span id="feed" role="status">Connecting…</span></header>
   <main>
-    <div class="title-row"><h1>Delayed services</h1><span id="updated">Connecting…</span></div>
+    <div class="title-row"><h1>Delay Cluster Viewer</h1><span id="updated">Connecting…</span></div>
     <section class="filters" aria-label="Service filters">
       <label>Service type<select id="type"><option value="all">All services</option><option value="passenger">Passenger</option><option value="freight">Freight</option><option value="other">ECS, loco & other</option></select></label>
       <label>Delay<select id="threshold"><option value="0" selected>All reported delays</option><option value="3">Over 3 minutes</option><option value="5">Over 5 minutes</option><option value="15">Over 15 minutes</option></select></label>

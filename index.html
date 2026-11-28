@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rail Insights — Decision intelligence for freight rail</title>
+  <title>Rail Insights</title>
   <meta name="description" content="Rail Insights turns fragmented UK freight rail data into clear capacity decisions, live network context and evidence your team can act on.">
   <meta name="author" content="Rail Insights">
   <link rel="canonical" href="https://railinsights.co.uk/">
@@ -186,18 +186,44 @@
     .decision-footer a { justify-self: end; color: var(--signal); padding-bottom: 7px; border-bottom: 1px solid currentColor; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
     .decision-footer a:hover { color: white; }
 
-    .tools { padding: 130px 0; border-bottom: 1px solid var(--line); }
-    .tools-head { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 55px; }
+    .tools { padding: clamp(64px, 8vw, 112px) 0; border-bottom: 1px solid var(--line); }
+    .tools-head { margin-bottom: clamp(24px, 4vw, 48px); }
     .tools-head h2 { margin: 0; font-size: clamp(46px, 5.5vw, 76px); line-height: 1; letter-spacing: -.06em; font-weight: 560; }
-    .tools-head p { max-width: 430px; margin: 0; color: var(--muted); line-height: 1.65; }
-    .tool-list { border-top: 1px solid var(--ink); }
-    .tool-link { display: grid; grid-template-columns: 90px 1fr 1fr 60px; align-items: center; gap: 28px; min-height: 150px; border-bottom: 1px solid var(--line); transition: padding .2s, background .2s; }
-    .tool-link:hover { padding-inline: 24px; background: var(--white); }
-    .tool-link .num { font: 400 11px var(--mono); }
-    .tool-link h3 { margin: 0; font-size: clamp(25px, 3vw, 42px); font-weight: 570; letter-spacing: -.045em; }
-    .tool-link p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
-    .tool-link .arrow { justify-self: end; font: 300 28px var(--mono); transition: transform .2s; }
-    .tool-link:hover .arrow { transform: translate(5px, -5px); }
+    .tool-groups { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .tool-group { min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--ink); background: var(--white); }
+    .tool-group--monitor { grid-row: span 2; }
+    .tool-group h3 { margin: 0; padding: 16px clamp(16px, 2vw, 28px); font-size: 1.375rem; font-weight: 750; letter-spacing: -.04em; }
+    .tool-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+    .tool-item { display: block; min-width: 0; padding: 22px clamp(16px, 2vw, 28px); }
+    .tool-item + .tool-item { border-left: 1px solid var(--line); }
+    .tool-link { transition: background-color .2s; }
+    .tool-link:hover { background-color: #ebeef4; }
+    .tool-link:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+    .tool-item h4 { margin: 0 0 8px; font-size: clamp(1.2rem, 1.75vw, 1.55rem); line-height: 1.15; font-weight: 750; letter-spacing: -.035em; }
+    .tool-link h4 { color: var(--blue); }
+    .tool-link:hover h4 { text-decoration: underline; text-underline-offset: .18em; }
+    .tool-item p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+    .tool-upcoming { background: #f1f0eb; }
+    .tool-status { display: inline-block; margin: 0 0 8px; padding: 3px 8px; border: 1px solid var(--line); color: var(--ink-2); font: 500 .875rem/1.4 var(--mono); }
+
+    .tool-feature { position: relative; isolation: isolate; display: grid; align-content: end; min-height: 280px; overflow: hidden; padding: clamp(22px, 3vw, 38px); background: var(--ink); color: var(--white); }
+    .tool-feature img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 44%; opacity: .78; transition: opacity .2s; }
+    .tool-feature::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(16,19,15,.92), rgba(16,19,15,.15) 90%), linear-gradient(0deg, var(--ink), rgba(16,19,15,0) 85%); }
+    .tool-feature h4 { margin: 0 0 10px; font-size: clamp(2rem, 3.8vw, 3.6rem); font-weight: 700; line-height: 1; letter-spacing: -.06em; }
+    .tool-feature p { max-width: 29ch; margin: 0 0 18px; color: #f0efe8; font-size: 1rem; line-height: 1.55; }
+    .tool-feature-action { justify-self: start; padding: 8px 12px; background: var(--signal); color: var(--ink); font-size: .875rem; font-weight: 750; }
+    .tool-feature:hover img { opacity: 1; }
+    .tool-feature:focus-visible { outline: 2px solid var(--signal); outline-offset: -5px; }
+
+    @media (max-width: 520px) {
+      .tool-items { grid-template-columns: 1fr; }
+      .tool-item + .tool-item { border-left: 0; border-top: 1px solid var(--line); }
+      .tool-feature { min-height: 245px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tool-link, .tool-feature img { transition: none; }
+    }
 
     .method { padding: 130px 0; background: var(--white); border-bottom: 1px solid var(--line); }
     .method-grid { display: grid; grid-template-columns: .78fr 1.22fr; gap: 9vw; }
@@ -257,7 +283,6 @@
       .menu-toggle { display: block; }
       .hero { min-height: 850px; height: auto; }
       .hero-grid { grid-template-columns: 1fr .55fr; gap: 36px; }
-      .tool-link { grid-template-columns: 60px 1fr 1fr 40px; }
     }
 
     @media (max-width: 760px) {
@@ -303,10 +328,8 @@
       .decision-step .step-word { font-size: clamp(88px, 28vw, 130px); }
       .decision-footer { padding: 40px 0; grid-template-columns: 1fr; }
       .decision-footer a { justify-self: start; }
-      .tools-head { align-items: start; flex-direction: column; }
-      .tool-link { grid-template-columns: 42px 1fr 30px; gap: 12px; min-height: 130px; }
-      .tool-link p { grid-column: 2; margin-top: -18px; padding-bottom: 18px; }
-      .tool-link .arrow { grid-column: 3; grid-row: 1; }
+      .tool-groups { grid-template-columns: 1fr; }
+      .tool-group--monitor { grid-row: auto; }
       .pilot-grid { grid-template-columns: 1fr; }
       .pilot-copy { padding: 90px 0 60px; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.25); }
       .pilot-facts { padding: 60px 0; }
@@ -339,7 +362,6 @@
       .decision-step { min-height: 350px; padding: 24px 20px 20px; }
       .decision-step h3 { font-size: 27px; }
       .decision-step .step-word { font-size: clamp(74px, 25vw, 105px); }
-      .tool-link h3 { font-size: 25px; }
       .pilot-copy h2 { font-size: clamp(42px, 13vw, 54px); }
       .contact-form { gap: 22px; }
     }
@@ -355,7 +377,7 @@
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#platform"><span class="nav-no">01 / SYSTEM</span><span class="nav-label">Platform</span></a>
-        <a class="nav-live" href="#tools"><span class="nav-no">02 / EXPLORE</span><span class="nav-label">Live tools</span></a>
+        <a class="nav-live" href="#tools"><span class="nav-no">02 / EXPLORE</span><span class="nav-label">Tools</span></a>
         <a href="#method"><span class="nav-no">03 / PROCESS</span><span class="nav-label">Method</span></a>
         <a href="#pilot"><span class="nav-no">04 / PARTNER</span><span class="nav-label">Pilot</span></a>
         <a href="team.html"><span class="nav-no">05 / PEOPLE</span><span class="nav-label">Team</span></a>
@@ -367,7 +389,7 @@
 
   <nav class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation">
     <a href="#platform"><b>01</b><span>Platform</span></a>
-    <a href="#tools"><b>02</b><span>Live tools</span></a>
+    <a href="#tools"><b>02</b><span>Tools</span></a>
     <a href="#method"><b>03</b><span>Method</span></a>
     <a href="#pilot"><b>04</b><span>Pilot programme</span></a>
     <a href="team.html"><b>05</b><span>Team</span></a>
@@ -472,17 +494,59 @@
       </div>
     </section>
 
-    <section class="tools" id="tools">
+    <section class="tools" id="tools" aria-labelledby="tools-heading">
       <div class="shell">
         <div class="tools-head">
-          <h2 class="reveal">One intelligence layer.<br>Four operational products.</h2>
-          <p class="reveal">Move from national network context to signalling detail, live movement visibility, and timetable analysis without losing the thread of the decision.</p>
+          <h2 id="tools-heading">Rail tools</h2>
         </div>
-        <div class="tool-list reveal">
-          <a class="tool-link" href="railway-map.html"><span class="num">01</span><h3>Network Atlas</h3><p>National rail infrastructure, stations, platforms, and freight-route context in one spatial product.</p><span class="arrow">↗</span></a>
-          <a class="tool-link" href="berth-map.html"><span class="num">02</span><h3>Signal Desk</h3><p>Resolve signalling berths into locations, TD areas, STANOX, TIPLOC, CRS, and operational identifiers.</p><span class="arrow">↗</span></a>
-          <a class="tool-link" href="live-trains.html"><span class="num">03</span><h3>Live Operations</h3><p>Monitor current train describers, movement activity, fleet mix, and active signalling areas.</p><span class="arrow">↗</span></a>
-          <a class="tool-link" href="wtt.html"><span class="num">04</span><h3>Timetable Intelligence</h3><p>Search and analyse the Working Timetable across routes, operators, train types, and locations.</p><span class="arrow">↗</span></a>
+        <div class="tool-groups">
+          <section class="tool-group tool-group--monitor" aria-labelledby="tools-monitor">
+            <h3 id="tools-monitor">Monitor</h3>
+            <a class="tool-feature" href="live-trains.html">
+              <img src="serices.png" alt="" width="697" height="496" loading="lazy" decoding="async">
+              <h4>Live Train Plotter</h4>
+              <p>Track train movements and activity across signalling areas.</p>
+              <span class="tool-feature-action">Open live map</span>
+            </a>
+            <div class="tool-items">
+              <a class="tool-item tool-link" href="analytics.html">
+                <h4>Live Service Performance</h4>
+                <p>Review train activity, reported delays and network performance.</p>
+              </a>
+              <div class="tool-item tool-upcoming">
+                <h4>Delay Cluster Viewer</h4>
+                <span class="tool-status">Coming soon</span>
+                <p>Map reported delays and follow services in areas where delays cluster.</p>
+              </div>
+            </div>
+          </section>
+          <section class="tool-group" aria-labelledby="tools-plan">
+            <h3 id="tools-plan">Plan</h3>
+            <div class="tool-items">
+              <a class="tool-item tool-link" href="wtt.html">
+                <h4>Working Timetable Finder</h4>
+                <p>Search the Working Timetable by route, operator, train type and location.</p>
+              </a>
+              <div class="tool-item tool-upcoming">
+                <h4>Train Path Tester</h4>
+                <span class="tool-status">Coming soon</span>
+                <p>Test schedule changes against capacity limits using sample or imported data.</p>
+              </div>
+            </div>
+          </section>
+          <section class="tool-group" aria-labelledby="tools-explore">
+            <h3 id="tools-explore">Explore the network</h3>
+            <div class="tool-items">
+              <a class="tool-item tool-link" href="railway-map.html">
+                <h4>Track and Platform Map</h4>
+                <p>Explore rail infrastructure, stations, platforms and freight routes.</p>
+              </a>
+              <a class="tool-item tool-link" href="berth-map.html">
+                <h4>Berth Location Lookup</h4>
+                <p>Look up signalling berths, their locations and associated railway codes.</p>
+              </a>
+            </div>
+          </section>
         </div>
       </div>
     </section>
@@ -526,7 +590,7 @@
           <p class="eyebrow">Start here</p>
           <h2>What decision is slowing you down?</h2>
           <p>Send a short description. We will reply within two business days to discuss whether a focused pilot makes sense.</p>
-          <a href="mailto:contact@railinsights.co.uk">contact@railinsights.co.uk</a>
+          <a id="contactEmail" href="mailto:A.Abdullah1@2025.ljmu.ac.uk">A.Abdullah1@2025.ljmu.ac.uk</a>
         </div>
         <form class="contact-form reveal" id="contactForm" novalidate>
           <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required></div>
@@ -602,7 +666,7 @@
       if (!name || !organisation || !challenge || !email.includes('@')) { notify('Please complete the required details.'); return; }
       const subject = encodeURIComponent('[Rail Insights] Pilot conversation');
       const body = encodeURIComponent(`Name: ${name}\nWork email: ${email}\nOrganisation: ${organisation}\nFocus: ${focus}\n\nChallenge:\n${challenge}`);
-      window.location.href = `mailto:contact@railinsights.co.uk?subject=${subject}&body=${body}`;
+      window.location.href = `${document.getElementById('contactEmail').href}?subject=${subject}&body=${body}`;
       notify('Opening your email app…');
     });
     document.getElementById('year').textContent = new Date().getFullYear();

@@ -4,3 +4,5 @@ services:
     runtime: node
     buildCommand: npm install
     startCommand: node server.js
+    # Optional National Rail Knowledgebase Incidents v5 subscription.
+    # Set NATIONAL_RAIL_INCIDENTS_URL and NATIONAL_RAIL_INCIDENTS_API_KEY in the service environment.

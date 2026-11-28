@@ -55,7 +55,7 @@ const trainState = new Map();
 const trustState = new Map();
 // headcode → CIF schedule UID (from 0001 activation messages)
 const uidMap = new Map();
-let sessionCancelCount = 0;
+const sessionCancelCounts = { all: 0, freight: 0, passenger: 0 };
 
 function classifyTrain(hc) {
   if (!hc) return 'special';
@@ -95,25 +95,25 @@ function handleTRUST(msg) {
   const header = msg.header;
   const body   = msg.body;
   if (!header || !body) return;
+  const trainId = body.train_id;
+  if (typeof trainId !== 'string' || trainId.length < 6) return;
+  const hc = trainId.substring(2, 6);
 
   if (header.msg_type === '0001') {
-    const trainId = body.train_id;
-    const uid     = body.train_uid;
-    if (trainId && trainId.length >= 6 && uid) {
-      uidMap.set(trainId.substring(2, 6), uid);
-    }
+    const previous = trustState.get(hc);
+    if (previous?.trainId && previous.trainId !== trainId) trustState.delete(hc);
+    if (body.train_uid) uidMap.set(hc, body.train_uid);
     return;
   }
 
   if (header.msg_type === '0003') {
-    const trainId = body.train_id;
-    if (!trainId || trainId.length < 6) return;
-    const hc    = trainId.substring(2, 6);
     const delay = parseInt(body.timetable_variation, 10);
     const status = body.variation_status || '';
     if (!isNaN(delay)) {
-      const prev = trustState.get(hc) || {};
+      const existing = trustState.get(hc);
+      const prev = existing?.trainId === trainId ? existing : {};
       trustState.set(hc, {
+        trainId,
         delay,
         status,
         planned:     body.planned_timestamp    ? Number(body.planned_timestamp)    : null,
@@ -122,23 +122,74 @@ function handleTRUST(msg) {
         eventType:   body.event_type  || '',
         platform:    body.platform    || '',
         serviceCode: body.train_service_code  || prev.serviceCode || '',
+        cancelled:   prev.cancelled || false,
+        cancelCode:  prev.cancelCode || '',
+        cancelledAt: prev.cancelledAt,
         ts: Date.now(),
       });
     }
-  } else if (header.msg_type === '0006') {
-    const trainId = body.train_id;
-    if (!trainId || trainId.length < 6) return;
-    const hc = trainId.substring(2, 6);
-    sessionCancelCount++;
-    const existing = trustState.get(hc) || {};
-    trustState.set(hc, { ...existing, cancelled: true, cancelCode: body.cancel_reason_code || '', ts: Date.now() });
+  } else if (header.msg_type === '0002') {
+    const type = classifyTrain(hc);
+    sessionCancelCounts.all++;
+    if (type === 'freight') sessionCancelCounts.freight++;
+    if (type === 'express' || type === 'passenger') sessionCancelCounts.passenger++;
+    const existing = trustState.get(hc);
+    const previous = existing?.trainId === trainId ? existing : {};
+    trustState.set(hc, { ...previous, trainId, cancelled: true, cancelCode: body.cancel_reason_code || '', cancelledAt: Date.now() });
+  } else if (header.msg_type === '0005') {
+    const existing = trustState.get(hc);
+    if (existing?.trainId !== trainId || !existing.cancelled) return;
+    if (existing.ts === undefined) trustState.delete(hc);
+    else trustState.set(hc, { ...existing, cancelled: false, cancelCode: '', cancelledAt: undefined });
   }
 }
 
 // ── HTTP + WebSocket server ───────────────────────────────────────────────────
-const httpServer = http.createServer((req, res) => {
+let incidentFeedRequest;
+let incidentFeedRetryAt = 0;
+
+function getIncidentFeed() {
+  const endpoint = process.env.NATIONAL_RAIL_INCIDENTS_URL;
+  const apiKey = process.env.NATIONAL_RAIL_INCIDENTS_API_KEY;
+  if (!endpoint || !apiKey) return Promise.resolve({ status: 503 });
+  if (Date.now() < incidentFeedRetryAt) return incidentFeedRequest;
+
+  incidentFeedRetryAt = Date.now() + 300_000;
+  incidentFeedRequest = (async () => {
+    try {
+      const url = new URL(endpoint);
+      if (url.protocol !== 'https:' || !/\.(raildata\.org\.uk|nationalrail\.co\.uk)$/.test(url.hostname)) {
+        throw new Error('Invalid National Rail incidents endpoint');
+      }
+      const response = await fetch(url, {
+        headers: { 'x-apikey': apiKey, Accept: 'application/xml' },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error('National Rail feed unavailable');
+      const xml = await response.text();
+      return { status: 200, xml };
+    } catch {
+      incidentFeedRetryAt = Date.now() + 60_000;
+      return { status: 502 };
+    }
+  })();
+  return incidentFeedRequest;
+}
+
+const httpServer = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
+  if (req.method === 'GET' && req.url === '/rail-incidents') {
+    const { status, xml } = await getIncidentFeed();
+    res.writeHead(status, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': status === 200 ? 'public, max-age=60' : 'no-store',
+    });
+    res.end(xml);
+    return;
+  }
   if (req.url === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ trains: trainState.size, berths: berthLookup.size, uptime: Math.round(process.uptime()), clients: wss.clients.size }));
@@ -170,7 +221,10 @@ function buildPayload() {
       cancelCode:  trust.cancelCode || '',
     } : { ...t, uid: uidMap.get(hc) || null, serviceCode: null };
   }
-  return JSON.stringify({ type: 'state', trains, count: trainState.size, cancelCount: sessionCancelCount, ts: Date.now() });
+  return JSON.stringify({
+    type: 'state', trains, count: trainState.size,
+    cancelCount: sessionCancelCounts.all, cancelCounts: sessionCancelCounts, ts: Date.now(),
+  });
 }
 
 let broadcastPending = false;
@@ -230,7 +284,7 @@ setInterval(() => {
 setInterval(() => {
   const cutoff = Date.now() - 60 * 60 * 1000;
   for (const [hc, t] of trustState) {
-    if (t.ts < cutoff) trustState.delete(hc);
+    if (Math.max(t.ts ?? 0, t.cancelledAt ?? 0) < cutoff) trustState.delete(hc);
   }
 }, 10 * 60 * 1000);
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Operational Analytics | Rail Insights</title>
+  <title>Live Service Performance | Rail Insights</title>
   <meta name="description" content="Real-time operational performance analytics for UK rail, built from live TD and TRUST data streams." />
   <link rel="icon" href="assets/brand-icon-32.png" type="image/png" sizes="32x32" />
   <meta name="theme-color" content="#080d0c" />
@@ -16,7 +16,7 @@
       --bg:       #080d0c;
       --panel:    #0f1614;
       --panel-2:  #161e1b;
-      --border:   rgba(217,255,67,0.10);
+      --border:   #2b3933;
       --border-2: rgba(255,255,255,0.06);
       --signal:   #d9ff43;
       --text:     #dde8df;
@@ -28,12 +28,12 @@
       --blue:     #0ea5e9;
       --font:     'Outfit', sans-serif;
       --mono:     'IBM Plex Mono', monospace;
-      --r:        6px;
+      --r:        8px;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; overflow: hidden; }
     body {
+      min-height: 100vh;
       font-family: var(--font);
       background: var(--bg);
       color: var(--text);
@@ -45,31 +45,20 @@
     /* ── HEADER ────────────────────────────────────────────────── */
     .hdr {
       flex-shrink: 0;
-      height: 54px;
+      min-height: 62px;
       display: flex;
       align-items: center;
-      padding: 0 20px;
-      gap: 16px;
+      padding: 10px max(16px, calc((100% - 1484px) / 2));
+      gap: 10px 18px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       z-index: 10;
     }
     .hdr-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
     .hdr-brand img { height: 36px; }
-    .hdr-title {
-      font: 700 11px/1 var(--mono);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--signal);
-      padding-left: 16px;
-      border-left: 1px solid var(--border);
-      margin-left: 4px;
-      flex-shrink: 0;
-    }
-    .hdr-spacer { flex: 1; }
-    .hdr-nav { display: flex; gap: 6px; flex-shrink: 0; }
+    .hdr-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
     .hdr-link {
-      font: 600 11px var(--font);
+      font: 600 .875rem var(--font);
       color: var(--text-2);
       text-decoration: none;
       padding: 5px 11px;
@@ -79,49 +68,72 @@
       white-space: nowrap;
     }
     .hdr-link:hover { color: var(--text); border-color: rgba(255,255,255,.2); }
+    .hdr-link-upcoming, .hdr-link-upcoming:hover { white-space: normal; color: var(--text-2); border-color: var(--border); }
     .hdr-link.active { color: var(--signal); border-color: var(--signal); background: rgba(217,255,67,.06); }
-    .feed-pill {
-      display: flex; align-items: center; gap: 7px;
-      font: 600 10px var(--mono);
-      color: var(--text-2);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 5px 13px 5px 9px;
-      flex-shrink: 0;
+    @media (max-width: 700px) {
+      .hdr { flex-wrap: wrap; }
+      .hdr-nav { width: 100%; margin-left: 0; }
     }
-    .feed-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--text-3);
-      transition: background .3s;
-      flex-shrink: 0;
+    .dashboard { width: min(100%, 1540px); margin: 0 auto; padding: clamp(12px, 2.5vw, 28px); }
+    .overview {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 20px; padding: clamp(20px, 3vw, 38px);
+      border: 1px solid var(--border); border-left: 3px solid var(--signal); border-radius: var(--r);
+      background: linear-gradient(105deg, #19261e, var(--panel) 72%);
     }
-    .feed-dot.live         { background: var(--green); box-shadow: 0 0 6px rgba(0,230,118,.5); animation: fdpulse 2s infinite; }
-    .feed-dot.connecting   { background: var(--amber); animation: fdpulse 1s infinite; }
-    .feed-dot.disconnected { background: var(--red); }
-    @keyframes fdpulse { 0%,100%{opacity:1} 50%{opacity:.35} }
-    #feedTime { font: 500 10px var(--mono); color: var(--text-3); margin-left: 4px; }
+    .overview h1 { font-size: clamp(1.9rem, 4.5vw, 3.4rem); font-weight: 650; line-height: 1.08; letter-spacing: -.045em; }
+    .overview p { margin-top: 8px; color: var(--text-2); font-size: .9375rem; }
+    .overview-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .display-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .icon-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon-control {
+      display: inline-grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0;
+      padding: 0; border: 1px solid var(--border); border-radius: var(--r);
+      background: var(--panel-2); color: var(--text-2); cursor: pointer;
+    }
+    .icon-control:hover { border-color: var(--signal); color: var(--text); }
+    .icon-control:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+    .icon-control[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
+    .icon-control[hidden], .control-tooltip[hidden] { display: none; }
+    .control-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .control-tooltip {
+      position: fixed; z-index: 30; max-width: min(19rem, calc(100vw - 16px)); padding: 7px 10px;
+      border: 1px solid var(--border); border-radius: 5px; background: var(--text); color: var(--bg);
+      font: 650 .875rem/1.3 var(--font); box-shadow: 0 4px 16px #0006; pointer-events: none;
+    }
+    .feed-pill { cursor: help; }
+    .feed-pill[data-state="live"] { color: var(--green); }
+    .feed-pill[data-state="connecting"] { color: var(--amber); }
+    .feed-pill[data-state="stale"], .feed-pill[data-state="disconnected"] {
+      border-color: var(--red); background: #281813; color: #ffaaaa;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .dashboard-controls { margin-block: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel); }
+    .service-filter {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+    }
+    .service-filter-label { font-size: .875rem; font-weight: 650; color: var(--text-2); }
+    .service-options { display: flex; flex-wrap: wrap; gap: 6px; }
+    .service-options button[aria-pressed="true"] { background: var(--signal); color: var(--bg); border-color: var(--signal); }
+    [data-hide-for][hidden] { display: none; }
 
     /* ── KPI STRIP ─────────────────────────────────────────────── */
     .kpi-strip {
       flex-shrink: 0;
-      display: flex;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+      gap: 10px; margin-bottom: 18px;
     }
     .kpi {
-      flex: 1 1 0;
-      padding: 10px 20px 12px;
-      border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 3px;
+      padding: 13px 16px;
+      border: 1px solid var(--border); border-radius: var(--r); background: var(--panel);
+      display: flex; flex-direction: column; gap: 5px;
       min-width: 0;
     }
-    .kpi:last-child { border-right: none; }
     .kpi-label {
-      font: 600 8.5px var(--mono);
-      letter-spacing: .13em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      white-space: nowrap;
+      font: 600 .875rem var(--font);
+      color: var(--text-2);
     }
     .kpi-val {
       font: 800 28px/1 var(--font);
@@ -133,7 +145,7 @@
     .kpi-val.warn   { color: var(--amber); }
     .kpi-val.bad    { color: var(--red); }
     .kpi-val.signal { color: var(--signal); }
-    .kpi-sub { font: 500 9px var(--mono); color: var(--text-3); white-space: nowrap; }
+    .kpi-sub { font: 400 .8125rem/1.35 var(--font); color: var(--text-2); }
 
     /* ── ZONE DETAIL ───────────────────────────────────────────── */
     .zd-stat-bar { display:flex; gap:16px; padding:6px 0 10px; }
@@ -143,107 +155,142 @@
 
     /* ── ZONE BAR ──────────────────────────────────────────────── */
     .zone-bar-wrap {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 14px;
     }
     .zone-bar {
       flex: 1;
       display: flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 16px;
+      padding: 4px;
       overflow-x: auto;
-      scrollbar-width: none;
+      scrollbar-width: thin;
       cursor: grab;
       user-select: none;
       min-width: 0;
     }
-    .zone-bar::-webkit-scrollbar { display: none; }
-    .zb-clear {
-      flex-shrink: 0;
-      font: 600 9px var(--mono);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--text-2);
-      background: none;
-      border: 1px solid var(--border-2);
-      border-radius: 3px;
-      padding: 4px 10px;
-      margin-right: 12px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: color .12s, border-color .12s;
-    }
-    .zb-clear:hover { color: var(--text); border-color: rgba(255,255,255,.2); }
-    .zb-wx { font-size: 10px; line-height: 1; flex-shrink: 0; }
-    /* ── WEATHER CONDITIONS ─────────────────────────────────────────── */
-    .wx-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 0;
-      border-bottom: 1px solid var(--border-2);
-    }
-    .wx-row:last-child { border-bottom: none; }
-    .wx-icon  { font-size: 11px; flex-shrink: 0; width: 16px; text-align: center; }
-    .wx-zone  { flex: 1; font: 500 10px var(--font); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .wx-readings { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
-    .wx-val   { font: 600 9.5px var(--mono); color: var(--text-3); white-space: nowrap; }
-    .wx-val.alert-red   { color: var(--red); }
-    .wx-val.alert-amber { color: var(--amber); }
-    .wx-val.alert-blue  { color: #60a5fa; }
-    .kpi-val.wx-level-red   { color: var(--red); }
-    .kpi-val.wx-level-amber { color: var(--amber); }
-    .kpi-val.wx-level-blue  { color: #60a5fa; }
-    .wx-summary .wx-zone { font-weight: 600; }
-    .wx-alert-row { background: rgba(239,68,68,0.04); border-radius: 3px; padding-left: 2px; }
-    .wx-divider {
-      font: 600 8px var(--mono);
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      padding: 6px 0 3px;
-    }
     .zb-chip {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      padding: 4px 10px 4px 7px;
-      background: var(--panel-2);
-      border: 1px solid var(--border-2);
-      border-radius: 4px;
-      cursor: pointer;
-      transition: opacity .15s, border-color .15s, background .15s;
+      display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+      min-height: 42px; padding: 0 9px 0 0; border: 1px solid var(--border); border-radius: var(--r);
+      background: var(--panel-2); color: var(--text); font: 500 .8125rem var(--font);
     }
-    .zb-dot  { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
-    .zb-name { font: 500 10px var(--font); color: var(--text-2); white-space: nowrap; }
-    .zb-trains { font: 600 9px var(--mono); color: var(--text-3); margin-left: 2px; }
-    .zb-sep  { width: 1px; height: 12px; background: var(--border-2); }
-    .zb-t3   { font: 700 10px var(--mono); white-space: nowrap; }
-    .zb-late { font: 600 9px var(--mono); color: var(--red); margin-left: 1px; }
-
-    /* ── MAIN GRID ─────────────────────────────────────────────── */
-    .main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 288px 1fr 300px;
-      overflow: hidden;
-      min-height: 0;
+    .zb-chip[data-selected] { border-color: var(--signal); }
+    .zb-chip .icon-control { width: 40px; height: 40px; color: var(--zone-colour); border: 0; background: transparent; }
+    .zb-chip .icon-control:hover, .zb-chip .icon-control[aria-pressed="true"] { color: var(--signal); }
+    .zb-trains { color: var(--text-2); }
+    .zb-late, .zb-wx { color: var(--amber); }
+    .zb-wx { font-size: 10px; line-height: 1; flex-shrink: 0; }
+    .main, .insight-stack { display: grid; gap: 18px; min-width: 0; }
+    .insight-layout, .detail-grid {
+      display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: 18px; align-items: start; min-width: 0;
     }
-
-    /* ── PANEL ─────────────────────────────────────────────────── */
     .panel {
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #0c1310;
       overflow: hidden;
-      min-height: 0;
     }
-    .panel:last-child { border-right: none; }
+    .panel[hidden], .dashboard-details[hidden] { display: none; }
+    .delays-panel { border-top: 2px solid var(--signal); }
+    .delays-panel .panel-head { flex-wrap: wrap; gap: 12px 20px; padding: 16px; }
+    .delays-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
+    .delays-heading h2 { font-size: clamp(1.35rem, 2.8vw, 1.85rem); line-height: 1.15; letter-spacing: -.03em; }
+    .delays-heading .panel-badge { color: var(--text-2); font-size: .75rem; }
+    .feed-notice { padding: 12px 16px; color: var(--amber); background: var(--panel); border-bottom: 1px solid var(--border); }
+    .table-wrap { overflow: auto; max-height: 60vh; }
+    .table-wrap:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+    .delay-table { width: 100%; min-width: 40rem; border-spacing: 0; font-size: .9375rem; }
+    .delay-table th, .delay-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: left; }
+    .delay-table thead th { position: sticky; top: 0; background: var(--panel-2); color: var(--text-2); font-weight: 600; }
+    .delay-table tbody tr:last-child > * { border-bottom: 0; }
+    .delay-table tbody tr:hover { background: var(--panel); }
+    .delay-table .empty-msg { padding: 28px 16px; text-align: center; color: var(--text-2); font-size: .9375rem; }
+    .delay-headcode { font: 650 .9375rem var(--mono); color: var(--signal); }
+    .delay-value { color: var(--amber); font-weight: 750; white-space: nowrap; }
+    .delay-value.severe { color: #ff7979; }
+    .delay-detail { display: block; margin-top: 3px; color: var(--text-2); font-size: .8125rem; font-weight: 400; }
+    .delay-age { white-space: nowrap; }
+    .context-title { font-size: 1.2rem; font-weight: 650; color: var(--text); }
+    .context-note { margin-block: 0 12px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
+    .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .comparison-card { padding: 14px; border: 1px solid var(--border); background: var(--panel); border-radius: var(--r); }
+    .comparison-card h3 { font-size: 1rem; color: var(--text-2); }
+    .comparison-score { margin-top: 8px; color: var(--signal); font-size: 2rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .comparison-threshold { margin-top: 6px; font-size: .875rem; }
+    .comparison-threshold small { display: block; margin-top: 3px; color: var(--text-2); }
+    .comparison-card dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin-top: 10px; font-size: .875rem; }
+    .comparison-card dt { color: var(--text-2); }
+    .comparison-card dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+    .region-table tr[data-selected] { background: var(--panel); }
+    .context-link { color: var(--signal); font-size: .875rem; text-underline-offset: .2em; }
+    .context-list { list-style: none; margin: 12px 0; display: grid; gap: 8px; }
+    .context-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow-wrap: anywhere; }
+    .context-list strong, .context-list a { font-size: .9375rem; }
+    .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
+    .context-list:empty { margin: 0; }
+    .dashboard-details { position: relative; }
+    .detail-label {
+      min-height: 60px; padding: 17px 68px 17px 16px; border: 1px solid var(--border); border-radius: var(--r);
+      background: var(--panel); font-size: 1rem; font-weight: 650;
+    }
+    .dashboard-details summary { position: absolute; top: 9px; right: 10px; list-style: none; }
+    .dashboard-details summary::-webkit-details-marker { display: none; }
+    .dashboard-details details[open] .detail-grid { margin-top: 12px; }
+    .dashboard-details details[open] summary .control-icon { transform: rotate(180deg); }
+    @media (max-width: 1050px) {
+      .insight-layout { grid-template-columns: minmax(0, 1fr); }
+      .conditions-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    }
+    @media (max-width: 760px) {
+      .detail-grid, .conditions-stack { grid-template-columns: minmax(0, 1fr); }
+      .delay-table th, .delay-table td { padding-inline: 12px; }
+    }
+    @media (max-width: 520px) {
+      .comparison-cards { grid-template-columns: minmax(0, 1fr); }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .zone-bar-wrap { flex-wrap: wrap; }
+      .zone-bar { flex-basis: calc(100% - 5rem); }
+    }
+
+    .wallboard .hdr, .wallboard .dashboard-details { display: none; }
+    .wallboard .dashboard { width: 100%; padding: 14px; }
+    .wallboard .overview { padding: 14px 18px; }
+    .wallboard .overview h1 { font-size: clamp(1.65rem, 3vw, 2.5rem); }
+    .wallboard .overview p { margin-top: 4px; }
+    .wallboard .dashboard-controls { margin-block: 10px; }
+    .wallboard .kpi-strip { margin-bottom: 12px; }
+    .wallboard .kpi-val { font-size: clamp(1.9rem, 3.3vw, 3.4rem); }
+    .wallboard .feed-pill .control-icon { width: 24px; height: 24px; }
+    .wallboard .feed-notice { font-weight: 650; }
+    .wallboard .delays-panel .delay-table { font-size: clamp(1rem, 1.05vw, 1.3rem); }
+    .wallboard .delay-headcode { font-size: 1em; }
+    .wallboard .delay-value { font-size: 1.1em; }
+    .wallboard .conditions-stack .context-list { max-height: 10rem; overflow-y: auto; }
+    @media (min-width: 1100px) and (min-height: 650px) {
+      .wallboard .dashboard { height: 100dvh; display: flex; flex-direction: column; }
+      .wallboard .dashboard-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+      .wallboard .service-filter { border-bottom: 0; border-right: 1px solid var(--border); }
+      .wallboard .main {
+        flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr); gap: 12px;
+      }
+      .wallboard .delays-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+      .wallboard .delays-panel .table-wrap { flex: 1; max-height: none; }
+      .wallboard .delays-panel .delay-table { min-width: 36rem; }
+      .wallboard .insight-layout { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; height: 100%; }
+      .wallboard .insight-stack { width: 100%; gap: 12px; }
+      .wallboard .conditions-stack { order: -1; }
+      .wallboard .conditions-stack [aria-labelledby="incidents-heading"] { order: -1; }
+      .wallboard .region-table { min-width: 36rem; }
+    }
+    @media (min-width: 1100px) and (min-height: 650px) and (max-height: 820px) {
+      .wallboard .conditions-stack .panel-body { max-height: 106px; overflow: auto; }
+      .wallboard .conditions-stack .context-list { max-height: none; }
+    }
+
     .panel-head {
       flex-shrink: 0;
       display: flex;
@@ -346,92 +393,6 @@
     .trend-stat-val   { font: 700 18px/1 var(--font); color: var(--signal); letter-spacing: -.01em; }
     .trend-stat-arrow { font: 600 13px var(--mono); color: var(--text-3); margin: 0 6px; }
 
-    /* ── DELAY CARDS (single-row) ───────────────────────────────── */
-    .delay-card {
-      display: flex;
-      align-items: center;
-      height: 38px;
-      border-radius: 5px;
-      margin-bottom: 4px;
-      overflow: hidden;
-      background: var(--panel-2);
-      border: 1px solid rgba(255,255,255,0.04);
-      transition: border-color .12s, filter .12s;
-      cursor: default;
-    }
-    .delay-card:last-child { margin-bottom: 0; }
-    .delay-card:hover { border-color: rgba(255,255,255,0.12); filter: brightness(1.08); }
-    .dc-stripe { width: 3px; align-self: stretch; flex-shrink: 0; }
-    .dc-rank { font: 600 9px var(--mono); color: var(--text-3); width: 22px; text-align: center; flex-shrink: 0; }
-    .dc-hc {
-      font: 700 10.5px var(--mono);
-      letter-spacing: .06em;
-      padding: 4px 8px;
-      border-radius: 3px;
-      flex-shrink: 0;
-    }
-    .dc-uid {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-      margin-left: 4px;
-    }
-    .dc-uid-label {
-      font: 600 7.5px var(--mono);
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      background: var(--panel-2);
-      border: 1px solid var(--border-2);
-      border-radius: 2px;
-      padding: 1px 4px;
-    }
-    .dc-uid-val {
-      font: 400 9px var(--mono);
-      color: var(--text-3);
-      letter-spacing: .02em;
-    }
-    .dc-delay {
-      font: 800 17px/1 var(--font);
-      min-width: 46px;
-      padding: 0 8px;
-      flex-shrink: 0;
-      letter-spacing: -.02em;
-    }
-    .dc-sep { width: 1px; height: 18px; background: var(--border-2); flex-shrink: 0; margin: 0 2px; }
-    .dc-loc {
-      flex: 1;
-      font: 500 11.5px var(--font);
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      padding: 0 10px;
-    }
-    .dc-time {
-      font: 600 10px var(--mono);
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      padding: 0 8px;
-      flex-shrink: 0;
-    }
-    .dc-time .t-sched { color: var(--text-3); }
-    .dc-time .t-arrow { color: var(--text-3); font-size: 9px; }
-    .dc-time .t-actual { color: var(--red); }
-    .dc-tag {
-      font: 600 8px var(--mono);
-      letter-spacing: .04em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      border-left: 1px solid var(--border-2);
-      padding: 0 9px;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      white-space: nowrap;
-    }
     .empty-msg { font: 12px var(--font); color: var(--text-3); text-align: center; padding: 20px 0; }
 
     /* ── DATA ROWS (corridors / types) ─────────────────────────── */
@@ -463,21 +424,7 @@
     .data-late  { font: 600 9px var(--mono); min-width: 42px; text-align: right; flex-shrink: 0; }
 
     /* ── SORT BUTTONS ──────────────────────────────────────────── */
-    .sort-btns { display: flex; gap: 4px; }
-    .sort-btn {
-      font: 600 8px var(--mono);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      background: none;
-      border: 1px solid var(--border-2);
-      border-radius: 3px;
-      padding: 3px 8px;
-      cursor: pointer;
-      transition: color .12s, border-color .12s, background .12s;
-    }
-    .sort-btn:hover { color: var(--text); border-color: rgba(255,255,255,.18); }
-    .sort-btn.active { color: var(--signal); border-color: var(--signal); background: rgba(217,255,67,.06); }
+    .sort-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 
     /* ── PPM NOTE ──────────────────────────────────────────────── */
     .footnote { font: 400 9px var(--mono); color: var(--text-3); margin-top: 10px; line-height: 1.5; }
@@ -570,31 +517,87 @@
   </style>
 </head>
 <body>
+<svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-wallboard" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-5-8 3-3 3 2 4-4"/></symbol>
+  <symbol id="icon-exit-wallboard" viewBox="0 0 24 24"><path d="M13 4H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M8 21h8m-4-4v4m4-16h6m-3-3 3 3-3 3"/></symbol>
+  <symbol id="icon-fullscreen" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+  <symbol id="icon-exit-fullscreen" viewBox="0 0 24 24"><path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/></symbol>
+  <symbol id="icon-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10h14M9 17l-3 4m9-4 3 4M8 19h8M9 13h.01M15 13h.01"/></symbol>
+  <symbol id="icon-freight" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.5 8-4.5m-8 4.5v9m-4-15.75 8 4.5"/></symbol>
+  <symbol id="icon-passenger" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></symbol>
+  <symbol id="icon-region" viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="icon-clear" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="icon-delay-sort" viewBox="0 0 24 24"><path d="M3 6h10M3 11h7m-7 5h4m11-12v15m-4-4 4 4 4-4"/></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="icon-feed-live" viewBox="0 0 24 24"><path d="M3 8a14 14 0 0 1 18 0M6 12a9 9 0 0 1 12 0m-9 4a4.5 4.5 0 0 1 6 0m-3 4h.01"/></symbol>
+  <symbol id="icon-feed-off" viewBox="0 0 24 24"><path d="M3 8a14 14 0 0 1 4-2.4m3.5-.9A14 14 0 0 1 21 8m-15 4a9 9 0 0 1 2.7-1.6m5-.4a9 9 0 0 1 4.3 2m-9 4a4.5 4.5 0 0 1 4.2-1m-1.2 5h.01M3 3l18 18"/></symbol>
+  <symbol id="icon-group" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/></symbol>
+  <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+<div class="control-tooltip" id="controlTooltip" role="tooltip" hidden></div>
 
 <!-- ── HEADER ─────────────────────────────────────────────────────── -->
 <header class="hdr">
   <a class="hdr-brand" href="index.html">
     <img src="assets/rail-insights-logo-reversed.png" alt="Rail Insights" />
   </a>
-  <span class="hdr-title">Operational Analytics</span>
-  <div class="hdr-spacer"></div>
-  <nav class="hdr-nav">
-    <a class="hdr-link" href="live-trains.html">Network Twin</a>
-    <a class="hdr-link active" href="analytics.html">Analytics</a>
-    <a class="hdr-link" href="congestion.html">Congestion</a>
+  <nav class="hdr-nav" aria-label="Rail tools">
+    <a class="hdr-link" href="live-trains.html">Live Train Plotter</a>
+    <a class="hdr-link active" href="analytics.html" aria-current="page">Live Service Performance</a>
+    <span class="hdr-link hdr-link-upcoming">Delay Cluster Viewer · Coming soon</span>
   </nav>
-  <div class="feed-pill">
-    <span class="feed-dot connecting" id="feedDot"></span>
-    <span id="feedLabel">Connecting</span>
-    <span id="feedTime"></span>
-  </div>
 </header>
 
-<!-- ── BETA BANNER ─────────────────────────────────────────────────── -->
-<div style="flex-shrink:0;background:rgba(217,255,67,0.05);border-bottom:1px solid rgba(217,255,67,0.12);padding:6px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-  <span style="font:700 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);background:rgba(217,255,67,0.12);padding:2px 7px;border-radius:3px;flex-shrink:0">Beta</span>
-  <span style="font:400 10px var(--mono);color:var(--text-3)">Live <span style="color:var(--text-2)">Network Rail TD</span> + <span style="color:var(--text-2)">TRUST</span> data · figures are session-based and may differ from official published stats</span>
-  <span style="font:400 10px var(--mono);color:var(--text-3);margin-left:auto">Bugs &amp; suggestions welcome</span>
+<main class="dashboard">
+  <section class="overview" aria-labelledby="dashboard-heading">
+    <div>
+      <h1 id="dashboard-heading">Live Service Performance</h1>
+      <p>Latest reported train running from Network Rail TD and TRUST data.</p>
+    </div>
+    <div class="overview-tools">
+      <span class="feed-pill icon-control" id="feedPill" data-state="connecting" role="img" tabindex="0"
+        aria-label="Feed status: Connecting" data-tooltip="Feed status: Connecting">
+        <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-clock"></use></svg>
+      </span>
+      <span class="sr-only" id="feedLabel" role="status"></span>
+      <div class="display-controls" aria-label="Display options" role="group">
+        <button class="icon-control" type="button" id="wallboardBtn" aria-label="Wallboard" data-tooltip="Open wallboard" aria-pressed="false">
+          <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-wallboard"></use></svg>
+        </button>
+        <button class="icon-control" type="button" id="fullscreenBtn" aria-label="Full screen" data-tooltip="Enter full screen" hidden>
+          <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-fullscreen"></use></svg>
+        </button>
+      </div>
+      <span id="displayStatus" role="status" hidden></span>
+    </div>
+  </section>
+<div class="dashboard-controls">
+<div class="service-filter">
+  <span id="service-filter-label" class="service-filter-label">Service type</span>
+  <div id="serviceFilter" class="service-options" role="group" aria-labelledby="service-filter-label">
+    <button class="icon-control" type="button" data-service-type="all" aria-label="All trains" data-tooltip="Show all trains" aria-pressed="true">
+      <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-train"></use></svg>
+    </button>
+    <button class="icon-control" type="button" data-service-type="freight" aria-label="Freight" data-tooltip="Show freight trains" aria-pressed="false">
+      <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-freight"></use></svg>
+    </button>
+    <button class="icon-control" type="button" data-service-type="passenger" aria-label="Passenger" data-tooltip="Show passenger trains" aria-pressed="false">
+      <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-passenger"></use></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ── ZONE BAR ────────────────────────────────────────────────────── -->
+<div class="zone-bar-wrap">
+  <span class="service-filter-label" id="region-label">Regions</span>
+  <div class="zone-bar" id="zoneBar" role="group" aria-labelledby="region-label">
+    <div class="empty-msg" style="font:500 10px var(--mono);color:var(--text-3);padding:0">Waiting…</div>
+  </div>
+  <button class="icon-control" type="button" id="zbClear" aria-label="Clear regions" data-tooltip="Clear region selection" hidden>
+    <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-clear"></use></svg>
+  </button>
+</div>
+
 </div>
 
 <!-- ── KPI STRIP ──────────────────────────────────────────────────── -->
@@ -605,45 +608,126 @@
     <div class="kpi-sub">within 1 min (supplementary)</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Cancellations</div>
+    <div class="kpi-label">Cancellation reports</div>
     <div class="kpi-val bad" id="kpiCaSL">—</div>
-    <div class="kpi-sub">TRUST type 0006 — session</div>
+    <div class="kpi-sub" id="cancelScope">All regions · since feed bridge started</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Total Delay Minutes</div>
+    <div class="kpi-label">Reported delay minutes</div>
     <div class="kpi-val warn" id="kpiDelayMins">—</div>
-    <div class="kpi-sub">cumulative across late trains</div>
+    <div class="kpi-sub">sum of latest reported lateness</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Avg Delay (late trains)</div>
+    <div class="kpi-label">Average reported delay</div>
     <div class="kpi-val warn" id="kpiCancelled">—</div>
     <div class="kpi-sub">minutes per late service</div>
   </div>
   <div class="kpi">
     <div class="kpi-label">TRUST Coverage</div>
     <div class="kpi-val" id="kpiCoverage">—</div>
-    <div class="kpi-sub">trains with timing data</div>
-  </div>
-  <div class="kpi" id="wxKpi">
-    <div class="kpi-label">UK Weather</div>
-    <div class="kpi-val" id="wxKpiVal" style="font-size:15px;letter-spacing:-.01em">—</div>
-    <div class="kpi-sub" id="wxKpiSub" style="white-space:normal;line-height:1.6;font-size:11px;color:var(--text)">fetching…</div>
+    <div class="kpi-sub" id="coverageScope">Trains with timing data</div>
   </div>
 </div>
 
-<!-- ── ZONE BAR ────────────────────────────────────────────────────── -->
-<div class="zone-bar-wrap">
-  <div class="zone-bar" id="zoneBar">
-    <div class="empty-msg" style="font:500 10px var(--mono);color:var(--text-3);padding:0">Waiting…</div>
-  </div>
-  <button class="zb-clear" id="zbClear" hidden>✕ Clear filter</button>
-</div>
-
-<!-- ── MAIN ───────────────────────────────────────────────────────── -->
 <div class="main">
+  <section class="panel delays-panel" aria-labelledby="delayed-services-heading">
+    <div class="panel-head">
+      <div class="delays-heading">
+        <h2 id="delayed-services-heading">Delayed services</h2>
+        <span class="panel-badge" id="critBadge" hidden></span>
+      </div>
+      <div class="sort-btns" id="sortBtns" role="group" aria-label="Sort delayed services">
+        <button class="icon-control" type="button" data-sort="delay" aria-label="Worst delay" data-tooltip="Sort by worst delay" aria-pressed="true">
+          <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-delay-sort"></use></svg>
+        </button>
+        <button class="icon-control" type="button" data-sort="time" aria-label="Newest report" data-tooltip="Sort by newest report" aria-pressed="false">
+          <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-clock"></use></svg>
+        </button>
+        <button class="icon-control" type="button" data-sort="type" aria-label="Service type" data-tooltip="Sort by service type" aria-pressed="false">
+          <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-group"></use></svg>
+        </button>
+      </div>
+    </div>
+    <p class="feed-notice" id="feedNotice" role="status" hidden></p>
+    <div class="table-wrap" role="region" aria-label="Delayed services table" tabindex="0">
+      <table class="delay-table">
+        <thead>
+          <tr>
+            <th scope="col">Headcode</th>
+            <th scope="col">Reported delay</th>
+            <th scope="col">Last known location</th>
+            <th scope="col">Service type</th>
+            <th scope="col">Report age</th>
+          </tr>
+        </thead>
+        <tbody id="delayList">
+          <tr><td class="empty-msg" colspan="5">Waiting for train observations…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-  <!-- LEFT: OTP gauge + distribution + trend -->
-  <div class="panel">
+  <div class="insight-layout">
+  <div class="insight-stack">
+  <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
+    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight performance</h2></div>
+    <div class="panel-body">
+      <p class="context-note">Timing is based on each train’s last TRUST report. The thresholds differ by service type.</p>
+      <div class="comparison-cards" id="serviceComparison"></div>
+    </div>
+  </section>
+
+  <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
+    <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
+    <div class="panel-body">
+      <p class="context-note">Regions reflect the service-type filter. Selected regions are highlighted.</p>
+      <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
+        <table class="delay-table region-table">
+          <thead><tr>
+            <th scope="col">Region</th><th scope="col">Tracked</th><th scope="col">Timing coverage</th><th scope="col">Delayed</th>
+            <th scope="col" data-hide-for="freight">Passenger ≤3 min late</th>
+            <th scope="col" data-hide-for="passenger">Freight ≤15 min late</th>
+          </tr></thead>
+          <tbody id="regionComparison"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  <aside class="insight-stack conditions-stack" aria-label="Weather and disruptions">
+  <section class="panel" aria-labelledby="weather-heading">
+    <div class="panel-head"><h2 class="context-title" id="weather-heading">Regional weather</h2></div>
+    <div class="panel-body">
+      <p class="context-note">Open-Meteo models conditions at one point per rail region. Local weather flags show where conditions warrant a closer look.</p>
+      <p class="context-note" id="weatherStatus" role="status">Fetching weather…</p>
+      <ul class="context-list" id="weatherList"></ul>
+      <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="incidents-heading">
+    <div class="panel-head"><h2 class="context-title" id="incidents-heading">Confirmed rail disruptions</h2></div>
+    <div class="panel-body">
+      <p class="context-note">National Rail incident reports cover passenger rail. Listings are shown across the network.</p>
+      <p class="context-note" id="incidentsStatus" role="status">Checking the incident feed…</p>
+      <ul class="context-list" id="incidentsList"></ul>
+      <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail disruption updates</a>
+    </div>
+  </section>
+
+  </aside>
+  </div>
+
+  <div class="dashboard-details" data-current-snapshot hidden>
+    <h2 class="detail-label">More performance and network detail</h2>
+    <details id="performanceDetails">
+    <summary class="icon-control" aria-label="Show performance and network detail" data-tooltip="Show performance and network detail">
+      <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron"></use></svg>
+    </summary>
+    <div class="detail-grid">
+  <!-- Running performance -->
+  <div class="panel" data-current-snapshot hidden>
     <div class="panel-head">
       <span class="panel-title">Performance</span>
       <span class="panel-badge" id="perfTimestamp">--:--:--</span>
@@ -651,7 +735,7 @@
     <div class="panel-body">
 
       <!-- OTP ring -->
-      <div class="otp-row">
+      <div class="otp-row" data-hide-for="freight">
         <div class="otp-ring">
           <svg width="96" height="96" viewBox="0 0 96 96">
             <circle class="otp-track" cx="48" cy="48" r="38"/>
@@ -703,16 +787,16 @@
       <div id="distChart"></div>
 
       <!-- Session trend -->
-      <div class="section-head">Session T-3 trend</div>
-      <div class="trend-wrap">
+      <div class="section-head" data-hide-for="freight">Session T-3 trend</div>
+      <div class="trend-wrap" data-hide-for="freight">
         <svg viewBox="0 0 260 52" preserveAspectRatio="none">
           <polygon id="trendFill" fill="rgba(217,255,67,0.07)" stroke="none" points=""/>
           <polyline id="trendLine" fill="none" stroke="var(--signal)" stroke-width="1.5"
             stroke-linejoin="round" stroke-linecap="round" points=""/>
         </svg>
       </div>
-      <div class="trend-stat">
-        <span class="trend-stat-label">Session start</span>
+      <div class="trend-stat" data-hide-for="freight">
+        <span class="trend-stat-label">First sample</span>
         <span style="display:flex;align-items:baseline;gap:4px">
           <span class="trend-stat-val" id="trendFirst">—</span>
           <span class="trend-stat-arrow">→</span>
@@ -720,14 +804,15 @@
         </span>
         <span class="trend-stat-label">Now</span>
       </div>
-      <div style="margin-top:10px;display:flex;flex-direction:column;gap:3px">
+      <div data-hide-for="freight" style="margin-top:10px;display:flex;flex-direction:column;gap:3px">
         <div style="font:500 8px var(--mono);color:var(--text-3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px">Data notes · CP7</div>
         <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">T-3</span> 3 min threshold · last TRUST report point</div>
         <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">On Time</span> &lt;1 min · supplementary measure</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> TRUST 0006 · this session only</div>
+        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> TRUST 0002 · since feed bridge started</div>
       </div>
 
       <!-- Freight performance -->
+      <div data-hide-for="passenger">
       <div class="section-head" style="margin-top:14px">Freight Performance</div>
 
       <!-- FDM ring -->
@@ -761,7 +846,7 @@
           </div>
           <div class="status-row">
             <span class="status-dot" style="background:var(--amber)"></span>
-            <span class="status-label">Cancelled (session)</span>
+            <span class="status-label">Cancelled in tracked snapshot</span>
             <span class="status-val" id="frtCancelled" style="color:var(--amber)">—</span>
           </div>
           <div class="status-row">
@@ -793,30 +878,15 @@
         <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">FDM</span> all-cause · TRUST carries no delay attribution</div>
         <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">vs official</span> ORR excludes operator-caused delays from failures</div>
         <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">denominator</span> trains with TRUST data only · unreported excluded</div>
-        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> TRUST 0006 · this session only</div>
+        <div style="font:400 9px var(--mono);color:var(--text-3);display:flex;gap:6px"><span style="color:var(--text-2)">Cancels</span> Freight trains marked cancelled in the snapshot</div>
+      </div>
       </div>
 
     </div>
   </div>
 
-  <!-- CENTRE: Critical delays -->
-  <div class="panel">
-    <div class="panel-head">
-      <span class="panel-title">Critical Delays</span>
-      <div class="sort-btns" id="sortBtns">
-        <button class="sort-btn active" data-sort="delay">Delay ↓</button>
-        <button class="sort-btn" data-sort="time">Time</button>
-        <button class="sort-btn" data-sort="type">Type</button>
-      </div>
-      <span class="panel-badge" id="critBadge">—</span>
-    </div>
-    <div class="panel-body" id="delayList">
-      <div class="empty-msg">Waiting for TRUST movement data…</div>
-    </div>
-  </div>
-
-  <!-- RIGHT: Network statistics -->
-  <div class="panel">
+  <!-- Network statistics -->
+  <div class="panel" data-current-snapshot hidden>
     <div class="panel-head">
       <span class="panel-title">Network Statistics</span>
     </div>
@@ -826,12 +896,6 @@
       <div id="zoneDetail" hidden style="margin-top:0">
         <div class="section-head" style="margin-top:0;border-top:none;padding-top:0" id="zoneDetailHead"></div>
         <div id="zoneDetailBody"></div>
-      </div>
-
-      <!-- Zone weather — only shown when a zone filter is active -->
-      <div id="wxSection" hidden style="margin-top:0">
-        <div class="section-head" style="margin-top:0;border-top:none;padding-top:0">Zone Weather</div>
-        <div id="wxAlerts"></div>
       </div>
 
       <div class="section-head" id="snapHead">Network snapshot</div>
@@ -855,7 +919,6 @@
       </div>
 
       <div class="section-head">Zone Congestion</div>
-      <a href="congestion.html" style="display:block;padding:8px 0;color:var(--signal);font-size:11px">Explore detailed congestion analysis →</a>
       <div id="congestionList"><div class="empty-msg">Waiting…</div></div>
 
       <div class="section-head">Congestion Clusters</div>
@@ -872,7 +935,11 @@
     </div>
   </div>
 
-</div><!-- /main -->
+    </div>
+    </details>
+  </div>
+</div>
+</main>
 
 <script>
 'use strict';
@@ -1014,12 +1081,133 @@ const DIST_BANDS = [
   { label: '>20m',   min: 21, max: Infinity, color: '#991b1b' },
 ];
 
+const SNAPSHOT_MAX_AGE = 60_000;
 let trainData = {};
-let cancelCount = 0;
+let cancelCounts = null;
+let lastSnapshotAt = null;
+let transportState = 'connecting';
+let lastTrendSampleAt = null;
+let trendScope = '';
+let selectedService = 'all';
 let reconnDelay = 2000;
 let sortMode = 'delay';
 const otpHistory = [];
 const selectedZones = new Set();
+
+const controlTooltip = document.getElementById('controlTooltip');
+let tooltipControl = null;
+let touchTooltipTimer;
+
+function showControlTooltip(control) {
+  tooltipControl = control;
+  controlTooltip.textContent = control.dataset.tooltip;
+  controlTooltip.hidden = false;
+  const anchor = control.getBoundingClientRect();
+  const gap = 8;
+  const below = anchor.bottom + gap;
+  const above = anchor.top - gap - controlTooltip.offsetHeight;
+  const left = anchor.left + (anchor.width - controlTooltip.offsetWidth) / 2;
+  controlTooltip.style.top = Math.max(gap, below + controlTooltip.offsetHeight <= window.innerHeight - gap ? below : above) + 'px';
+  controlTooltip.style.left = Math.max(gap, Math.min(left, window.innerWidth - controlTooltip.offsetWidth - gap)) + 'px';
+}
+
+function hideControlTooltip() {
+  tooltipControl = null;
+  controlTooltip.hidden = true;
+}
+
+document.addEventListener('pointerover', event => {
+  const control = event.target.closest?.('[data-tooltip]');
+  if (control && event.pointerType !== 'touch' && !control.contains(event.relatedTarget)) showControlTooltip(control);
+});
+document.addEventListener('pointerout', event => {
+  const control = event.target.closest?.('[data-tooltip]');
+  if (control && control === tooltipControl && !control.contains(event.relatedTarget)) hideControlTooltip();
+});
+document.addEventListener('focusin', event => {
+  const control = event.target.closest?.('[data-tooltip]');
+  if (control) showControlTooltip(control);
+});
+document.addEventListener('focusout', event => {
+  if (event.target === tooltipControl) hideControlTooltip();
+});
+document.addEventListener('pointerup', event => {
+  const control = event.target.closest?.('[data-tooltip]');
+  if (control && event.pointerType === 'touch') {
+    showControlTooltip(control);
+    clearTimeout(touchTooltipTimer);
+    touchTooltipTimer = setTimeout(hideControlTooltip, 1800);
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideControlTooltip();
+});
+window.addEventListener('resize', hideControlTooltip);
+document.addEventListener('scroll', hideControlTooltip, true);
+
+function updateIconControl(control, label, description, icon) {
+  control.setAttribute('aria-label', label);
+  control.dataset.tooltip = description;
+  if (icon) control.querySelector('use').setAttribute('href', '#' + icon);
+  if (control === tooltipControl) showControlTooltip(control);
+}
+
+const wallboardButton = document.getElementById('wallboardBtn');
+const fullscreenButton = document.getElementById('fullscreenBtn');
+const displayStatus = document.getElementById('displayStatus');
+const performanceDetails = document.getElementById('performanceDetails');
+performanceDetails.addEventListener('toggle', () => {
+  const label = (performanceDetails.open ? 'Hide' : 'Show') + ' performance and network detail';
+  updateIconControl(performanceDetails.querySelector('summary'), label, label);
+});
+
+function setWallboard(enabled) {
+  document.body.classList.toggle('wallboard', enabled);
+  wallboardButton.setAttribute('aria-pressed', String(enabled));
+  updateIconControl(wallboardButton, enabled ? 'Exit wallboard' : 'Wallboard',
+    enabled ? 'Exit wallboard' : 'Open wallboard', enabled ? 'icon-exit-wallboard' : 'icon-wallboard');
+  fullscreenButton.hidden = !enabled || !document.fullscreenEnabled;
+  displayStatus.hidden = true;
+}
+
+setWallboard(new URLSearchParams(location.search).get('view') === 'wallboard');
+wallboardButton.addEventListener('click', async () => {
+  const enabled = !document.body.classList.contains('wallboard');
+  setWallboard(enabled);
+  const url = new URL(location.href);
+  if (enabled) url.searchParams.set('view', 'wallboard');
+  else url.searchParams.delete('view');
+  history.replaceState(history.state, '', url);
+  if (!enabled && document.fullscreenElement) {
+    try { await document.exitFullscreen(); } catch {}
+  }
+});
+fullscreenButton.addEventListener('click', async () => {
+  displayStatus.hidden = true;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    displayStatus.hidden = false;
+    displayStatus.textContent = 'Full screen is unavailable in this window.';
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  const full = Boolean(document.fullscreenElement);
+  updateIconControl(fullscreenButton, full ? 'Exit full screen' : 'Full screen',
+    full ? 'Exit full screen' : 'Enter full screen', full ? 'icon-exit-fullscreen' : 'icon-fullscreen');
+});
+
+const serviceFilter = document.getElementById('serviceFilter');
+serviceFilter.addEventListener('click', event => {
+  const button = event.target.closest('[data-service-type]');
+  if (!button || button.dataset.serviceType === selectedService) return;
+  selectedService = button.dataset.serviceType;
+  for (const option of serviceFilter.querySelectorAll('button')) {
+    option.setAttribute('aria-pressed', String(option === button));
+  }
+  refresh();
+});
 
 // ── Zone bar drag-to-scroll + click-to-filter ───────────────────────
 (function () {
@@ -1031,7 +1219,7 @@ const selectedZones = new Set();
     startX      = e.pageX;
     scrollStart = bar.scrollLeft;
     bar.style.cursor = 'grabbing';
-    e.preventDefault();
+    if (!e.target.closest('button')) e.preventDefault();
   });
   window.addEventListener('mousemove', e => {
     if (!dragging) return;
@@ -1043,7 +1231,7 @@ const selectedZones = new Set();
     bar.style.cursor = '';
   });
   bar.addEventListener('click', e => {
-    if (dragMoved) return;
+    if (dragMoved && e.detail > 0) return;
     const chip = e.target.closest('[data-zone-id]');
     if (!chip) return;
     const zid = chip.dataset.zoneId;
@@ -1064,7 +1252,9 @@ document.getElementById('sortBtns').addEventListener('click', e => {
   const btn = e.target.closest('[data-sort]');
   if (!btn) return;
   sortMode = btn.dataset.sort;
-  document.querySelectorAll('#sortBtns .sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('#sortBtns button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button === btn));
+  });
   refresh();
 });
 
@@ -1082,24 +1272,64 @@ document.getElementById('corridorList').addEventListener('click', e => {
 });
 
 // ── Feed state ─────────────────────────────────────────────────────
-function setFeed(state, label) {
-  const dot = document.getElementById('feedDot');
-  dot.className = 'feed-dot ' + state;
-  document.getElementById('feedLabel').textContent = label;
+function updateFeed(now) {
+  const age = lastSnapshotAt === null ? null : now - lastSnapshotAt;
+  const current = age !== null && age < SNAPSHOT_MAX_AGE;
+  const notice = document.getElementById('feedNotice');
+  const badge = document.getElementById('feedPill');
+  const state = transportState === 'disconnected' ? 'disconnected'
+    : !current && age !== null ? 'stale'
+    : transportState === 'open' && current ? 'live' : 'connecting';
+  const label = transportState === 'disconnected' ? 'Disconnected'
+    : current ? (transportState === 'open' ? 'Receiving data' : 'Reconnecting')
+    : age !== null ? 'Feed stale'
+    : transportState === 'open' ? 'Waiting for data' : 'Connecting';
+
+  badge.dataset.state = state;
+  const statusText = 'Feed status: ' + label;
+  const description = lastSnapshotAt === null ? statusText
+    : statusText + ' · Last received ' + formatTime(lastSnapshotAt) + ' UK (' + reportAgeText(lastSnapshotAt, now) + ')';
+  const icon = state === 'live' ? 'icon-feed-live' : state === 'disconnected' ? 'icon-feed-off' : 'icon-clock';
+  if (badge.dataset.tooltip !== description) updateIconControl(badge, description, description, icon);
+  const labelElement = document.getElementById('feedLabel');
+  if (labelElement.textContent !== statusText) labelElement.textContent = statusText;
+  const message = !current && age !== null ? 'No snapshot received for 60 seconds. Current train figures are hidden.'
+    : current && transportState !== 'open' ? 'Connection interrupted. Showing the last received snapshot.'
+    : '';
+  notice.hidden = !message;
+  if (notice.textContent !== message) notice.textContent = message;
+  return current;
+}
+
+function formatTime(timestamp) {
+  return new Date(timestamp).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' });
+}
+
+function delayReportTimestamp(train, now) {
+  const timestamp = train.delayTs;
+  return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now + 30_000 ? timestamp : null;
+}
+
+function reportAgeText(timestamp, now) {
+  if (timestamp === null) return 'Unknown';
+  const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
+  return seconds < 60 ? seconds + ' sec ago' : Math.floor(seconds / 60) + ' min ago';
 }
 
 // ── Compute ────────────────────────────────────────────────────────
-function compute() {
-  const allTrains = Object.values(trainData);
+function compute(serviceEntries, scopedEntries) {
+  const runningEntries = serviceEntries.filter(([, train]) => !train.cancelled);
+  const allTrains = runningEntries.map(([, train]) => train);
 
-  // Zone stats always from full data so zone bar is unaffected by filter
+  // Region chips reflect the service type across all regions.
   const zoneStats = {};
   for (const z of ZONES) zoneStats[z.id] = { total: 0, withTrust: 0, late: 0, lateT3: 0, totalDelay: 0,
-    paxWithTrust: 0, paxLate: 0, paxLateT3: 0 };
+    paxWithTrust: 0, paxLate: 0, paxLateT3: 0, frtWithTrust: 0, frtWithin15: 0 };
   for (const t of allTrains) {
     const zid = t.td ? TD_TO_ZONE[t.td] : null;
     if (!zid) continue;
     const isPax = PAX_TYPES.has(t.type);
+    const isFreight = t.type === 'freight';
     zoneStats[zid].total++;
     if (t.delayStatus === 'LATE') {
       const m = typeof t.delay === 'number' ? Math.abs(t.delay) : 0;
@@ -1108,16 +1338,16 @@ function compute() {
       if (m <= 3) zoneStats[zid].lateT3++;
       zoneStats[zid].totalDelay += m;
       if (isPax) { zoneStats[zid].paxWithTrust++; zoneStats[zid].paxLate++; if (m <= 3) zoneStats[zid].paxLateT3++; }
+      if (isFreight) { zoneStats[zid].frtWithTrust++; if (m <= 15) zoneStats[zid].frtWithin15++; }
     } else if (t.delayStatus === 'EARLY' || t.delayStatus === 'ON TIME') {
       zoneStats[zid].withTrust++;
       if (isPax) zoneStats[zid].paxWithTrust++;
+      if (isFreight) { zoneStats[zid].frtWithTrust++; zoneStats[zid].frtWithin15++; }
     }
   }
 
   // Apply zone filter for all other metrics
-  const trains = selectedZones.size > 0
-    ? allTrains.filter(t => t.td && selectedZones.has(TD_TO_ZONE[t.td]))
-    : allTrains;
+  const trains = scopedEntries.filter(([, train]) => !train.cancelled).map(([, train]) => train);
 
   const total  = trains.length;
   let late = 0, onTime = 0, early = 0, noData = 0;
@@ -1127,7 +1357,8 @@ function compute() {
   let paxWithTrust = 0, paxLateT3 = 0, paxLate = 0, paxOnTime = 0, paxEarly = 0;
   // Freight performance metrics
   let frtWithTrust = 0, frtOnTime = 0, frtLateT15 = 0, frtLateOver15 = 0;
-  let frtCancelled = 0, frtTotalDelay = 0, frtLate = 0, frtNoData = 0;
+  const frtCancelled = scopedEntries.filter(([, train]) => train.cancelled && train.type === 'freight').length;
+  let frtTotalDelay = 0, frtLate = 0, frtNoData = 0;
   const bands = DIST_BANDS.map(() => 0);
   const areas     = new Map();
   const lateAreas = new Map();
@@ -1163,7 +1394,6 @@ function compute() {
     } else if (t.delayStatus === 'EARLY')  { early++;  if (isPax) { paxWithTrust++; paxEarly++; } if (t.type === 'freight') { frtWithTrust++; frtOnTime++; } }
     else if (t.delayStatus === 'ON TIME')  { onTime++; if (isPax) { paxWithTrust++; paxOnTime++; } if (t.type === 'freight') { frtWithTrust++; frtOnTime++; } }
     else                                    { noData++; if (t.type === 'freight') frtNoData++; }
-    if (t.type === 'freight' && t.cancelled) frtCancelled++;
   }
 
   const withTrust = late + onTime + early;
@@ -1183,7 +1413,7 @@ function compute() {
   const clusters = [...lateAreas.entries()]
     .filter(([, n]) => n >= 3)
     .map(([td, n]) => {
-      const lateEntries = Object.entries(trainData)
+      const lateEntries = runningEntries
         .filter(([, t]) => t.td === td && t.delayStatus === 'LATE');
       const tdDelay = lateEntries.reduce((s, [, t]) => s + Math.abs(t.delay || 0), 0);
       return {
@@ -1198,7 +1428,7 @@ function compute() {
 
   return {
     total, late, onTime, early, noData, lateT3Zone, lateOver3, severeCount,
-    t3Count, t3Pct, rtPct, withTrust, paxWithTrust,
+    t3Count, t3Pct, rtPct, withTrust, paxWithTrust, paxLate,
     totalDelayMins: Math.round(totalDelayMins), avgDelay, coverage,
     bands, areas, lateAreas, hotspots, zoneStats, typeCounts, typeLate,
     fdmPct, fdmCount, frtWithTrust, frtOnTime, frtLateT15, frtCancelled, frtTotalDelay: Math.round(frtTotalDelay), frtAvgDelay, frtLate, frtLateOver15, frtNoData,
@@ -1208,17 +1438,36 @@ function compute() {
 
 // ── Render ─────────────────────────────────────────────────────────
 function refresh() {
-  const c   = compute();
-  const now = new Date();
+  const now = Date.now();
+  const current = updateFeed(now);
+  for (const panel of document.querySelectorAll('[data-current-snapshot]')) panel.hidden = !current;
+  for (const section of document.querySelectorAll('[data-hide-for]')) {
+    section.hidden = section.dataset.hideFor === selectedService;
+  }
+  set('kpiCaSL', current ? cancelCounts?.[selectedService] ?? '—' : '—');
+  set('cancelScope', current && cancelCounts === null ? 'Requires the updated feed bridge'
+    : 'All regions · since feed bridge started');
+  if (!current) {
+    for (const id of ['kpiPPM', 'kpiDelayMins', 'kpiCancelled', 'kpiCoverage']) set(id, '—');
+    document.getElementById('zoneBar').textContent = 'Waiting for current observations.';
+    document.getElementById('zbClear').hidden = true;
+    set('coverageScope', 'Trains with timing data');
+    renderDelayedServices(now);
+    return;
+  }
+
+  const serviceEntries = Object.entries(trainData).filter(([, train]) => matchesServiceType(train));
+  const scopedEntries = serviceEntries.filter(([, train]) => inSelectedZones(train));
+  const c = compute(serviceEntries, scopedEntries);
+  renderComparison(c);
 
   // KPIs
   set('kpiPPM',       c.rtPct !== null ? c.rtPct + '%' : '—');
-  set('kpiCaSL',      cancelCount || '—');
-  set('kpiDelayMins', c.totalDelayMins > 0 ? c.totalDelayMins : '—');
+  set('kpiDelayMins', c.withTrust > 0 ? c.totalDelayMins : '—');
   set('kpiCancelled', c.avgDelay !== null ? c.avgDelay + ' min' : '—');
   set('kpiCoverage',  c.total > 0 ? c.coverage + '%' : '—');
-  set('perfTimestamp', now.toLocaleTimeString('en-GB'));
-  document.getElementById('feedTime').textContent = c.total ? ' · ' + now.toLocaleTimeString('en-GB') : '';
+  set('coverageScope', c.total > 0 ? c.withTrust + ' of ' + c.total + ' trains with timing data' : 'No tracked trains in this view');
+  set('perfTimestamp', formatTime(lastSnapshotAt));
 
   // On Time — informational, no threshold colour
   const ppmEl = document.getElementById('kpiPPM');
@@ -1267,66 +1516,20 @@ function refresh() {
   ).join('');
 
   // T-3 trend
-  if (c.t3Pct !== null) {
+  const scope = [selectedService, ...[...selectedZones].sort()].join(':');
+  if (scope !== trendScope) {
+    trendScope = scope;
+    lastTrendSampleAt = null;
+    otpHistory.length = 0;
+  }
+  if (c.t3Pct !== null && (lastTrendSampleAt === null || lastSnapshotAt - lastTrendSampleAt >= 10_000)) {
+    lastTrendSampleAt = lastSnapshotAt;
     otpHistory.push(c.t3Pct);
     if (otpHistory.length > 80) otpHistory.shift();
   }
   renderTrend();
 
-  // Critical delays (filtered by zone selection)
-  const lateList = Object.entries(trainData)
-    .filter(([, t]) => t.delayStatus === 'LATE' && typeof t.delay === 'number' &&
-      (selectedZones.size === 0 || (t.td && selectedZones.has(TD_TO_ZONE[t.td]))))
-    .sort((a, b) => {
-      if (sortMode === 'time') {
-        const ta = a[1].planned || 0, tb = b[1].planned || 0;
-        return ta !== tb ? ta - tb : Math.abs(b[1].delay) - Math.abs(a[1].delay);
-      }
-      if (sortMode === 'type') {
-        const ta = a[1].type || 'z', tb = b[1].type || 'z';
-        return ta !== tb ? ta.localeCompare(tb) : Math.abs(b[1].delay) - Math.abs(a[1].delay);
-      }
-      return Math.abs(b[1].delay) - Math.abs(a[1].delay); // delay desc
-    });
-
-  const crit = lateList.filter(([, t]) => Math.abs(t.delay) > 3).length;
-  const badge = document.getElementById('critBadge');
-  badge.textContent = `${crit} train${crit !== 1 ? 's' : ''} failing T-3`;
-  badge.className = 'panel-badge' + (crit > 0 ? ' alert' : '');
-
-  const listEl = document.getElementById('delayList');
-  if (!lateList.length) {
-    listEl.innerHTML = '<div class="empty-msg">No late trains with TRUST data</div>';
-  } else {
-    listEl.innerHTML = lateList.map(([hc, t], i) => {
-      const cfg  = TYPE_CFG[t.type] || TYPE_CFG.special;
-      const mins = Math.abs(t.delay);
-      const planned = t.planned ? new Date(t.planned).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : null;
-      const actual  = t.actual  ? new Date(t.actual).toLocaleTimeString('en-GB',  { hour: '2-digit', minute: '2-digit' }) : null;
-      const sev = mins > 30 ? '#991b1b' : mins > 15 ? '#dc2626' : mins > 5 ? '#f97316' : '#f59e0b';
-      const bg  = mins > 30 ? 'rgba(153,27,27,0.10)' : mins > 15 ? 'rgba(220,38,38,0.07)' : mins > 5 ? 'rgba(249,115,22,0.05)' : '';
-      const timingHtml = planned
-        ? `<div class="dc-time"><span class="t-sched">${planned}</span>${actual ? `<span class="t-arrow">→</span><span class="t-actual">${actual}</span>` : ''}</div>`
-        : '';
-      const tags = [
-        t.eventType ? `<span class="dc-tag">${esc(t.eventType)}</span>` : '',
-        t.platform  ? `<span class="dc-tag">Plt ${esc(t.platform)}</span>` : '',
-      ].join('');
-      return `<div class="delay-card"${bg ? ` style="background:${bg}"` : ''}>
-        <div class="dc-stripe" style="background:${sev}"></div>
-        <span class="dc-rank">${i + 1}</span>
-        <span class="dc-hc" style="background:${cfg.color};color:#fff">${esc(hc)}</span>
-        <span class="dc-uid">
-          <span class="dc-uid-label">${t.uid ? 'UID' : t.serviceCode ? 'TSC' : 'UID'}</span>
-          <span class="dc-uid-val">${esc(t.uid || t.serviceCode || '—')}</span>
-        </span>
-        <span class="dc-delay" style="color:${sev}">+${mins}m</span>
-        <div class="dc-sep"></div>
-        <div class="dc-loc">${esc(t.name || t.td || '—')}</div>
-        ${timingHtml}${tags}
-      </div>`;
-    }).join('');
-  }
+  renderDelayedServices(now, scopedEntries);
 
   // Network snapshot
   set('snapTrains',   c.total || '—');
@@ -1389,41 +1592,40 @@ function refresh() {
     snapHeadEl.textContent = 'Filtered snapshot';
   } else {
     zoneDetailEl.hidden = true;
-    snapHeadEl.textContent = 'Network snapshot';
+    snapHeadEl.textContent = selectedService === 'all' && selectedZones.size === 0 ? 'Network snapshot' : 'Filtered snapshot';
   }
 
-  // Zone bar (full-width strip above main grid) — always from full data
+  // Keep selected regions visible even when they have no trains of this type.
   const zoneBar = document.getElementById('zoneBar');
   const prevScroll = zoneBar.scrollLeft;
-  const activeZones = ZONES.filter(z => c.zoneStats[z.id].total > 0)
+  const focusedRegion = zoneBar.contains(document.activeElement) ? document.activeElement.dataset.zoneId : null;
+  const activeZones = ZONES.filter(z => c.zoneStats[z.id].total > 0 || selectedZones.has(z.id))
     .sort((a, b) => c.zoneStats[b.id].total - c.zoneStats[a.id].total);
   const hasFilter = selectedZones.size > 0;
-  zoneBar.innerHTML = activeZones.length
+  const regionMarkup = activeZones.length
     ? activeZones.map(z => {
         const s  = c.zoneStats[z.id];
-        // CP7 T-3: passenger services only
-        const t3 = s.paxWithTrust > 0
-          ? Math.round((s.paxWithTrust - s.paxLate + s.paxLateT3) / s.paxWithTrust * 100)
-          : null;
-        const t3Color = t3 === null ? 'var(--text-3)' : t3 >= 84 ? 'var(--green)' : t3 >= 80 ? 'var(--amber)' : 'var(--red)';
-        const lateHtml = s.late ? `<span class="zb-sep"></span><span class="zb-late">${s.late}L</span>` : '';
+        const lateHtml = s.late ? `<span class="zb-late">${s.late} late</span>` : '';
         const isSel = selectedZones.has(z.id);
-        const chipStyle = isSel
-          ? `border-color:${z.color};background:${z.color}26;`
-          : hasFilter ? 'opacity:0.38;' : '';
-        const wxAlerts = zoneWeather[z.id]?.alerts || [];
-        const wxBadge  = wxAlerts.length ? `<span class="zb-wx">${wxAlerts[0].icon}</span>` : '';
-        return `<div class="zb-chip" data-zone-id="${z.id}" style="${chipStyle}">
-          <span class="zb-dot" style="background:${z.color}"></span>
+        const wxAlerts = currentWeather(z.id)?.alerts || [];
+        const wxBadge = wxAlerts.length ? '<span class="zb-wx" title="Local weather flag" aria-label="Local weather flag">⚠</span>' : '';
+        const regionAction = (isSel ? 'Deselect ' : 'Select ') + z.name;
+        return `<div class="zb-chip"${isSel ? ' data-selected' : ''}>
+          <button class="icon-control" type="button" data-zone-id="${z.id}" aria-pressed="${isSel}"
+            style="--zone-colour:${z.color}" aria-label="${esc(regionAction)}" data-tooltip="${esc(regionAction)}">
+            <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-region"></use></svg>
+          </button>
           <span class="zb-name">${esc(z.name)}</span>
-          <span class="zb-trains">${s.total}</span>
-          <span class="zb-sep"></span>
-          <span class="zb-t3" style="color:${t3Color}">${t3 !== null ? t3 + '%' : '—'}</span>
+          <span class="zb-trains">${s.total} trains</span>
           ${lateHtml}${wxBadge}
         </div>`;
       }).join('')
-    : '<div style="font:500 10px var(--mono);color:var(--text-3)">Waiting…</div>';
-  zoneBar.scrollLeft = prevScroll;
+    : '<div style="font:500 10px var(--mono);color:var(--text-3)">No active regions for this service type.</div>';
+  if (zoneBar.innerHTML !== regionMarkup) {
+    zoneBar.innerHTML = regionMarkup;
+    zoneBar.scrollLeft = prevScroll;
+    if (focusedRegion) zoneBar.querySelector(`[data-zone-id="${CSS.escape(focusedRegion)}"]`)?.focus({ preventScroll: true });
+  }
   document.getElementById('zbClear').hidden = !hasFilter;
 
   // Active corridors with late count
@@ -1537,8 +1739,115 @@ function refresh() {
     : '<div class="empty-msg" style="color:var(--text-3)">No clusters detected</div>';
 }
 
+function inSelectedZones(train) {
+  return selectedZones.size === 0 || selectedZones.has(TD_TO_ZONE[train.td]);
+}
+
+function matchesServiceType(train) {
+  return selectedService === 'all' ||
+    (selectedService === 'freight' ? train.type === 'freight' : PAX_TYPES.has(train.type));
+}
+
+function formatRatio(count, total) {
+  return total ? Math.round(count / total * 100) + '% (' + count + '/' + total + ')' : '—';
+}
+
+function renderComparison(metrics) {
+  const services = [
+    { type: 'passenger', name: 'Passenger', threshold: 3, within: metrics.t3Count, timed: metrics.paxWithTrust,
+      tracked: (metrics.typeCounts.express || 0) + (metrics.typeCounts.passenger || 0), late: metrics.paxLate },
+    { type: 'freight', name: 'Freight', threshold: 15, within: metrics.fdmCount, timed: metrics.frtWithTrust,
+      tracked: metrics.typeCounts.freight || 0, late: metrics.frtLate },
+  ];
+  document.getElementById('serviceComparison').innerHTML = services
+    .filter(service => selectedService === 'all' || service.type === selectedService)
+    .map(service => `<article class="comparison-card">
+      <h3>${service.name}</h3>
+      <p class="comparison-score">${service.timed ? Math.round(service.within / service.timed * 100) + '%' : '—'}</p>
+      <p class="comparison-threshold">No more than ${service.threshold} min late
+        <small>${service.timed ? service.within + ' of ' + service.timed + ' trains with timing data' : 'No timing data in this view'}</small>
+      </p>
+      <dl>
+        <dt>Timing coverage</dt><dd>${formatRatio(service.timed, service.tracked)}</dd>
+        <dt>Reported late</dt><dd>${service.timed ? service.late : '—'}</dd>
+      </dl>
+    </article>`).join('');
+
+  const active = ZONES.filter(zone => metrics.zoneStats[zone.id].total || selectedZones.has(zone.id))
+    .sort((a, b) => metrics.zoneStats[b.id].late - metrics.zoneStats[a.id].late || a.name.localeCompare(b.name));
+  const passenger = selectedService !== 'freight';
+  const freight = selectedService !== 'passenger';
+  document.getElementById('regionComparison').innerHTML = active.map(zone => {
+    const stats = metrics.zoneStats[zone.id];
+    const selected = selectedZones.has(zone.id);
+    const passengerCell = passenger
+      ? '<td>' + formatRatio(stats.paxWithTrust - stats.paxLate + stats.paxLateT3, stats.paxWithTrust) + '</td>' : '';
+    const freightCell = freight ? '<td>' + formatRatio(stats.frtWithin15, stats.frtWithTrust) + '</td>' : '';
+    return `<tr${selected ? ' data-selected' : ''}><th scope="row">${esc(zone.name)}${selected ? ' <small>(selected)</small>' : ''}</th>
+      <td>${stats.total}</td><td>${formatRatio(stats.withTrust, stats.total)}</td>
+      <td>${stats.withTrust ? stats.late : '—'}</td>${passengerCell}${freightCell}</tr>`;
+  }).join('') || '<tr><td class="empty-msg" colspan="' + (4 + Number(passenger) + Number(freight)) +
+    '">No regions with tracked trains in this view.</td></tr>';
+}
+
+function renderDelayedServices(now, scopedEntries = null) {
+  const current = scopedEntries !== null;
+  const lateList = current ? scopedEntries
+    .filter(([, train]) => !train.cancelled && train.delayStatus === 'LATE' &&
+      Number.isFinite(train.delay) && train.delay > 0)
+    .map(([headcode, train]) => ({ headcode, train, reportedAt: delayReportTimestamp(train, now) }))
+    .sort((a, b) => {
+      const delayOrder = b.train.delay - a.train.delay;
+      if (sortMode === 'time') return (b.reportedAt ?? 0) - (a.reportedAt ?? 0) || delayOrder;
+      if (sortMode === 'type') return (a.train.type || 'z').localeCompare(b.train.type || 'z') || delayOrder;
+      return delayOrder;
+    }) : [];
+
+  const badge = document.getElementById('critBadge');
+  badge.hidden = !current;
+  badge.textContent = lateList.length + (lateList.length === 1 ? ' service' : ' services');
+  const list = document.getElementById('delayList');
+  if (!lateList.length) {
+    const message = !current ? 'Waiting for current train observations.'
+      : !scopedEntries.length ? 'No tracked trains match the selected filters.'
+      : 'No delayed services with timing data in this view.';
+    list.innerHTML = '<tr><td class="empty-msg" colspan="5">' + message + '</td></tr>';
+    return;
+  }
+
+  list.innerHTML = lateList.map(({headcode, train, reportedAt}) => {
+    const type = TYPE_CFG[train.type] || TYPE_CFG.special;
+    const serviceRef = train.uid ? 'UID ' + train.uid : train.serviceCode ? 'TSC ' + train.serviceCode : '';
+    const locationRef = [train.td, train.berth].filter(Boolean).join(' / ');
+    const reportTime = reportedAt === null ? '' : '<span class="delay-detail">' + formatTime(reportedAt) + ' UK</span>';
+    const timing = [
+      Number.isFinite(train.planned) && train.planned > 0 ? 'Planned ' + formatTime(train.planned) : '',
+      Number.isFinite(train.actual) && train.actual > 0 ? 'Actual ' + formatTime(train.actual) : '',
+    ].filter(Boolean).join(' · ');
+    const event = [train.eventType, train.platform ? 'Platform ' + train.platform : ''].filter(Boolean).join(' · ');
+    return '<tr><th scope="row"><span class="delay-headcode">' + esc(headcode) + '</span>' +
+      (serviceRef ? '<span class="delay-detail">' + esc(serviceRef) + '</span>' : '') +
+      '</th><td class="delay-value' + (train.delay > 15 ? ' severe' : '') + '">+' + train.delay + ' min' +
+      '</td><td>' + esc(train.name || 'Unknown location') +
+      (locationRef ? '<span class="delay-detail">' + esc(locationRef) + '</span>' : '') +
+      '</td><td>' + esc(type.label) + (event ? '<span class="delay-detail">' + esc(event) + '</span>' : '') +
+      '</td><td class="delay-age">' + reportAgeText(reportedAt, now) + reportTime +
+      (timing ? '<span class="delay-detail">' + timing + '</span>' : '') + '</td></tr>';
+  }).join('');
+}
+
 function renderTrend() {
-  if (otpHistory.length < 2) return;
+  const trendLine = document.getElementById('trendLine');
+  const trendFill = document.getElementById('trendFill');
+  const first = otpHistory.at(0);
+  const last = otpHistory.at(-1);
+  set('trendFirst', first === undefined ? '—' : first + '%');
+  set('trendLast', last === undefined ? '—' : last + '%');
+  if (otpHistory.length < 2) {
+    trendLine.setAttribute('points', '');
+    trendFill.setAttribute('points', '');
+    return;
+  }
   const W = 260, H = 52, P = 2;
   const min  = Math.max(0,   Math.min(...otpHistory) - 4);
   const max  = Math.min(100, Math.max(...otpHistory) + 4);
@@ -1548,11 +1857,9 @@ function renderTrend() {
     const y = H - P - ((v - min) / span) * (H - P * 2);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
-  document.getElementById('trendLine').setAttribute('points', pts.join(' '));
-  document.getElementById('trendFill').setAttribute('points',
+  trendLine.setAttribute('points', pts.join(' '));
+  trendFill.setAttribute('points',
     `${P},${H - P} ${pts.join(' ')} ${(W - P).toFixed(1)},${H - P}`);
-  set('trendFirst', otpHistory[0] + '%');
-  set('trendLast',  otpHistory[otpHistory.length - 1] + '%');
 }
 
 function set(id, v) {
@@ -1584,174 +1891,220 @@ const ZONE_COORDS = {
   scotland:     { lat: 55.86, lon: -4.25 },
 };
 
-let zoneWeather = {}; // zoneId → { temp, gusts, precip, code, alerts }
+const WEATHER_MAX_AGE = 45 * 60_000;
+let zoneWeather = {};
+let weatherState = 'loading';
 
-function evalWeatherAlerts(temp, gusts, precip, code) {
-  const a = [];
-  if      (temp  >  35) a.push({ icon: '🌡', label: `Extreme heat ${temp}°C`,    level: 'red' });
-  else if (temp  >  30) a.push({ icon: '🌡', label: `High temp ${temp}°C`,       level: 'amber' });
-  if      (temp  <  -5) a.push({ icon: '❄',  label: `Severe cold ${temp}°C`,     level: 'red' });
-  else if (temp  <  -2) a.push({ icon: '❄',  label: `Freezing ${temp}°C`,        level: 'blue' });
-  if      (gusts >  65) a.push({ icon: '💨', label: `Severe gusts ${gusts}mph`,  level: 'red' });
-  else if (gusts >  50) a.push({ icon: '💨', label: `Strong gusts ${gusts}mph`,  level: 'amber' });
-  if      (precip > 10) a.push({ icon: '🌧', label: `Heavy rain ${precip}mm/h`,  level: 'amber' });
-  else if (precip >  5) a.push({ icon: '🌧', label: `Rain ${precip}mm/h`,        level: 'amber' });
-  if      (code  >= 95) a.push({ icon: '⛈',  label: 'Thunderstorm',              level: 'red' });
-  else if (code  >= 71 && code <= 77)  a.push({ icon: '❄', label: 'Snow',        level: 'blue' });
-  else if (code  >= 45 && code <= 48)  a.push({ icon: '🌫', label: 'Fog',         level: 'amber' });
-  return a;
+function currentWeather(zoneId, now = Date.now()) {
+  const weather = zoneWeather[zoneId];
+  return weather && weather.at <= now + 15 * 60_000 && now - weather.at < WEATHER_MAX_AGE ? weather : null;
 }
 
-function wxConditionIcon(code) {
-  if (code >= 95) return '⛈';
-  if (code >= 80) return '🌧';
-  if (code >= 71) return '❄';
-  if (code >= 61) return '🌧';
-  if (code >= 51) return '🌦';
-  if (code >= 45) return '🌫';
-  if (code >= 1)  return '⛅';
-  return '☀';
+function weatherAlerts(temperature, gusts, precipRate, code) {
+  const alerts = [];
+  if (code >= 95) alerts.push('Thunderstorm');
+  if (gusts > 65) alerts.push('Severe gusts');
+  else if (gusts > 50) alerts.push('Strong gusts');
+  if (temperature > 35) alerts.push('Extreme heat');
+  else if (temperature > 30) alerts.push('High temperature');
+  if (temperature < -5) alerts.push('Severe cold');
+  else if (temperature < -2) alerts.push('Freezing conditions');
+  if (precipRate > 10) alerts.push('Heavy precipitation rate');
+  else if (precipRate > 5) alerts.push('Elevated precipitation rate');
+  if (code >= 71 && code <= 77) alerts.push('Snow');
+  if (code === 45 || code === 48) alerts.push('Fog');
+  return alerts;
 }
 
 async function fetchWeather() {
-  const ids  = Object.keys(ZONE_COORDS);
-  const lats = ids.map(id => ZONE_COORDS[id].lat).join(',');
-  const lons = ids.map(id => ZONE_COORDS[id].lon).join(',');
+  const ids = Object.keys(ZONE_COORDS);
+  const query = new URLSearchParams({
+    latitude: ids.map(id => ZONE_COORDS[id].lat).join(','),
+    longitude: ids.map(id => ZONE_COORDS[id].lon).join(','),
+    current: 'temperature_2m,wind_gusts_10m,precipitation,weather_code',
+    wind_speed_unit: 'mph',
+    timeformat: 'unixtime',
+  });
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,wind_gusts_10m,precipitation,weather_code&wind_speed_unit=mph&timezone=Europe%2FLondon`;
-    const res  = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    // Open-Meteo returns array for multiple locations, object for single
+    const response = await fetch('https://api.open-meteo.com/v1/forecast?' + query, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Weather feed unavailable');
+    const data = await response.json();
     const rows = Array.isArray(data) ? data : [data];
-    ids.forEach((id, i) => {
-      const cur = rows[i]?.current;
-      if (!cur) return;
-      const temp   = Math.round(cur.temperature_2m);
-      const gusts  = Math.round(cur.wind_gusts_10m);
-      const precip = +(cur.precipitation || 0).toFixed(1);
-      const code   = cur.weather_code || 0;
-      zoneWeather[id] = { temp, gusts, precip, code, alerts: evalWeatherAlerts(temp, gusts, precip, code) };
+    const next = {};
+    ids.forEach((id, index) => {
+      const current = rows[index]?.current;
+      if (!current) return;
+      const { time, interval, temperature_2m: temperature, wind_gusts_10m: gusts, precipitation, weather_code: code } = current;
+      if (![time, interval, temperature, gusts, precipitation, code].every(Number.isFinite) || interval <= 0) return;
+      const alerts = weatherAlerts(temperature, gusts, precipitation * 3600 / interval, code);
+      next[id] = { at: time * 1000, interval, temperature, gusts, precipitation, alerts };
     });
-    renderWeather();
-  } catch (e) {
-    console.warn('[Weather] fetch failed:', e.message);
-    document.getElementById('wxAlerts').innerHTML =
-      `<div class="empty-msg" style="color:var(--red)">Weather unavailable</div>`;
+    if (!Object.keys(next).length) throw new Error('No weather observations');
+    zoneWeather = next;
+    weatherState = 'ready';
+  } catch {
+    weatherState = 'error';
   }
-}
-
-function wxRow(z, isAlert) {
-  const w = zoneWeather[z.id];
-  const icon    = wxConditionIcon(w.code);
-  const tempCls = w.temp  >  35 ? 'alert-red' : w.temp  >  30 ? 'alert-amber'
-                : w.temp  <  -5 ? 'alert-red' : w.temp  <  -2 ? 'alert-blue' : '';
-  const gustCls = w.gusts >  65 ? 'alert-red' : w.gusts >  50 ? 'alert-amber' : '';
-  const rainCls = w.precip > 10 ? 'alert-red' : w.precip >   5 ? 'alert-amber' : '';
-  return `<div class="wx-row${isAlert ? ' wx-alert-row' : ''}">
-    <span class="wx-icon">${icon}</span>
-    <span class="wx-zone">${esc(z.name)}</span>
-    <span class="wx-readings">
-      <span class="wx-val ${tempCls}">${w.temp}°</span>
-      <span class="wx-val ${gustCls}">${w.gusts}mph</span>
-      <span class="wx-val ${rainCls}" style="${!rainCls && w.precip === 0 ? 'opacity:0.35' : ''}">${w.precip}mm</span>
-    </span>
-  </div>`;
+  renderWeather();
 }
 
 function renderWeather() {
-  const zonesWithData = ZONES.filter(z => zoneWeather[z.id]);
-  if (!zonesWithData.length) return;
-
-  const hazardZones = zonesWithData.filter(z => zoneWeather[z.id].alerts.length > 0);
-  const hasFilter   = selectedZones.size > 0;
-
-  // ── KPI strip tile — always updated ───────────────────────────
-  const temps   = zonesWithData.map(z => zoneWeather[z.id].temp);
-  const gusts   = zonesWithData.map(z => zoneWeather[z.id].gusts);
-  const precips = zonesWithData.map(z => zoneWeather[z.id].precip);
-  const minT = Math.min(...temps), maxT = Math.max(...temps);
-  const maxG = Math.max(...gusts);
-  const maxP = +(Math.max(...precips)).toFixed(1);
-  const worstCode = Math.max(...zonesWithData.map(z => zoneWeather[z.id].code));
-
-  const wxValEl = document.getElementById('wxKpiVal');
-  const wxSubEl = document.getElementById('wxKpiSub');
-  if (hazardZones.length) {
-    // Collect worst alert per zone, sort red first then amber
-    const levelOrder = { red: 0, amber: 1, blue: 2 };
-    const sorted = [...hazardZones].sort((a, b) =>
-      levelOrder[a.alerts[0].level] - levelOrder[b.alerts[0].level]);
-    const topAlert = sorted[0].alerts[0];
-    const worstLevel = topAlert.level;
-
-    if (sorted.length === 1) {
-      wxValEl.textContent = `${topAlert.icon} ${topAlert.label}`;
-      wxSubEl.textContent = sorted[0].name;
-    } else {
-      wxValEl.textContent = `${topAlert.icon} ${sorted.length} zone alert${sorted.length > 1 ? 's' : ''}`;
-      wxSubEl.textContent = sorted.map(z => z.name.split(' ')[0]).join(' · ');
-    }
-    wxValEl.className = `kpi-val wx-level-${worstLevel}`;
-    wxValEl.style.fontSize = '15px';
+  const selected = selectedZones.size > 0;
+  const scope = selected ? ZONES.filter(zone => selectedZones.has(zone.id)) : ZONES;
+  const now = Date.now();
+  const available = scope.map(zone => ({ zone, weather: currentWeather(zone.id, now) })).filter(entry => entry.weather);
+  const visible = (selected ? available : available.filter(entry => entry.weather.alerts.length))
+    .sort((a, b) => Number(b.weather.alerts.length > 0) - Number(a.weather.alerts.length > 0) || a.zone.name.localeCompare(b.zone.name));
+  const missing = scope.length - available.length;
+  let status;
+  if (!available.length) {
+    status = weatherState === 'loading' ? 'Fetching weather…' : 'Current weather is unavailable for this view.';
   } else {
-    wxValEl.textContent = `${wxConditionIcon(worstCode)} ${minT}–${maxT}°`;
-    wxValEl.className = 'kpi-val';
-    wxValEl.style.fontSize = '15px';
-    wxSubEl.innerHTML = `peak ${maxG}mph gusts<br>${maxP}mm rain`;
+    status = selected ? 'Conditions for selected regions.'
+      : visible.length ? 'Local weather flags in ' + visible.length + ' sampled region' + (visible.length === 1 ? '.' : 's.')
+      : 'No local weather flags at the sampled points.';
+    if (!selected) {
+      const temperatures = available.map(entry => Math.round(entry.weather.temperature));
+      const maxGust = Math.max(...available.map(entry => Math.round(entry.weather.gusts)));
+      const min = Math.min(...temperatures);
+      const max = Math.max(...temperatures);
+      status += ' Sampled temperature ' + (min === max ? min : min + ' to ' + max) +
+        '°C, peak gust ' + maxGust + ' mph.';
+    }
+    if (missing) status += ' Weather unavailable for ' + missing + ' of ' + scope.length + ' regions.';
+    if (weatherState === 'error') status += ' Showing recent model data from before the last failed update.';
   }
+  const statusElement = document.getElementById('weatherStatus');
+  if (statusElement.textContent !== status) statusElement.textContent = status;
+  document.getElementById('weatherList').innerHTML = visible.map(({zone, weather}) => {
+    const readings = [
+      Math.round(weather.temperature) + '°C',
+      'gusts ' + Math.round(weather.gusts) + ' mph',
+      weather.precipitation.toFixed(1) + ' mm in ' + weather.interval / 60 + ' min',
+      'model time ' + formatTime(weather.at) + ' UK',
+    ].join(' · ');
+    return '<li><strong>' + esc(zone.name) + '</strong>' +
+      (weather.alerts.length ? '<small>' + esc(weather.alerts.join(' · ')) + '</small>' : '') +
+      '<small>' + esc(readings) + '</small></li>';
+  }).join('');
+}
 
-  // ── Right panel — only when filter active ─────────────────────
-  const sec = document.getElementById('wxSection');
-  if (!hasFilter) {
-    sec.hidden = true;
-    return;
+const INCIDENTS_URL = new URL('/rail-incidents', WS_URL.replace(/^ws/, 'http'));
+const NATIONAL_RAIL_DISRUPTIONS = 'https://www.nationalrail.co.uk/disruptions/';
+
+function incidentField(node, name) {
+  return node.getElementsByTagNameNS('*', name)[0]?.textContent.trim() || '';
+}
+
+function plainText(value) {
+  const template = document.createElement('template');
+  template.innerHTML = value;
+  return template.content.textContent.replace(/\s+/g, ' ').trim();
+}
+
+function nationalRailLink(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && (url.hostname === 'www.nationalrail.co.uk' || url.hostname === 'nationalrail.co.uk')) {
+      return url.href;
+    }
+  } catch {}
+  return NATIONAL_RAIL_DISRUPTIONS;
+}
+
+function parseRailIncidents(xml, now = Date.now()) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const root = doc.documentElement;
+  if (root.localName !== 'Incidents' || root.namespaceURI !== 'http://nationalrail.co.uk/xml/incident') {
+    throw new Error('Unexpected National Rail incident feed');
   }
+  return Array.from(root.getElementsByTagNameNS(root.namespaceURI, 'PtIncident'))
+    .filter(incident => {
+      if (!['false', '0'].includes(incidentField(incident, 'Planned')) ||
+          ['true', '1'].includes(incidentField(incident, 'ClearedIncident')) ||
+          incidentField(incident, 'Progress').toLowerCase() === 'closed') return false;
+      const start = Date.parse(incidentField(incident, 'StartTime'));
+      const end = Date.parse(incidentField(incident, 'EndTime'));
+      return Number.isFinite(start) && start <= now && (!Number.isFinite(end) || end > now);
+    })
+    .map(incident => {
+      const links = Array.from(incident.getElementsByTagNameNS('*', 'InfoLink'));
+      const details = links.find(link => incidentField(link, 'Label').toLowerCase() === 'nationalrail.co.uk');
+      return {
+        title: plainText(incidentField(incident, 'Summary')),
+        route: plainText(incidentField(incident, 'RoutesAffected')),
+        updated: Date.parse(incidentField(incident, 'LastChangedDate') || incidentField(incident, 'CreationTime')),
+        url: nationalRailLink(details ? incidentField(details, 'Uri') : ''),
+      };
+    })
+    .filter(incident => incident.title)
+    .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+}
 
-  sec.hidden = false;
-  const selZones = zonesWithData.filter(z => selectedZones.has(z.id));
-  let html = selZones.map(z => wxRow(z, zoneWeather[z.id].alerts.length > 0)).join('');
-
-  // Surface any hazard zones outside the selection
-  const hazardOutside = hazardZones.filter(z => !selectedZones.has(z.id));
-  if (hazardOutside.length) {
-    if (selZones.length) html += `<div class="wx-divider">Alerts elsewhere</div>`;
-    html += hazardOutside.map(z => wxRow(z, true)).join('');
+async function fetchIncidents() {
+  const list = document.getElementById('incidentsList');
+  try {
+    const response = await fetch(INCIDENTS_URL, { signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error('Incident feed unavailable');
+    const incidents = parseRailIncidents(await response.text());
+    list.innerHTML = incidents.slice(0, 8).map(incident => {
+      const updated = Number.isFinite(incident.updated)
+        ? new Date(incident.updated).toLocaleString('en-GB', { timeZone: 'Europe/London' }) + ' UK' : 'Update time unavailable';
+      return '<li><a class="context-link" href="' + esc(incident.url) + '">' + esc(incident.title) + '</a>' +
+        (incident.route ? '<small>' + esc(incident.route) + '</small>' : '') +
+        '<small>National Rail · ' + esc(updated) + '</small></li>';
+    }).join('');
+    const count = incidents.length;
+    set('incidentsStatus', count === 0 ? 'No active disruptions reported by the National Rail feed.'
+      : (count > 8 ? 'Showing 8 of ' : '') + count + (count === 1 ? ' active disruption.' : ' active disruptions.'));
+  } catch {
+    list.replaceChildren();
+    set('incidentsStatus', 'Live incident listings are unavailable here. Check National Rail for confirmed disruptions.');
   }
-
-  document.getElementById('wxAlerts').innerHTML = html || '<div class="empty-msg">No data</div>';
 }
 
 fetchWeather();
-setInterval(fetchWeather, 15 * 60 * 1000);
+fetchIncidents();
+setInterval(fetchWeather, 15 * 60_000);
+setInterval(renderWeather, 60_000);
+setInterval(fetchIncidents, 5 * 60_000);
 
 // ── WebSocket ──────────────────────────────────────────────────────
 let ws;
 function connect() {
-  setFeed('connecting', 'Connecting');
+  transportState = 'connecting';
+  refresh();
   try { ws = new WebSocket(WS_URL); } catch { onFail(); return; }
-  let confirmed = false;
-  ws.onopen  = () => setFeed('connecting', 'Waiting for data');
+  ws.onopen = () => {
+    transportState = 'open';
+    refresh();
+  };
   ws.onmessage = ({ data }) => {
-    try {
-      const msg = JSON.parse(data);
-      if (msg.type === 'state') {
-        if (!confirmed) { confirmed = true; reconnDelay = 2000; setFeed('live', 'Live'); }
-        trainData = msg.trains || {};
-        refresh();
-      }
-    } catch {}
+    let msg;
+    try { msg = JSON.parse(data); } catch { return; }
+    if (msg?.type !== 'state' || !msg.trains || typeof msg.trains !== 'object' || Array.isArray(msg.trains)) return;
+    const counts = msg.cancelCounts;
+    cancelCounts = counts && ['all', 'freight', 'passenger'].every(type =>
+      Number.isSafeInteger(counts[type]) && counts[type] >= 0) ? counts : null;
+    // Older bridges mistook TRUST changes of origin for cancellations.
+    trainData = Object.fromEntries(Object.entries(msg.trains)
+      .filter(([, train]) => train && typeof train === 'object' && !Array.isArray(train))
+      .map(([headcode, train]) => [headcode, cancelCounts === null && train.cancelled ? { ...train, cancelled: false } : train]));
+    lastSnapshotAt = Date.now();
+    reconnDelay = 2000;
+    refresh();
   };
   ws.onclose = onFail;
   ws.onerror = () => { try { ws.close(); } catch {} };
 }
 function onFail() {
-  setFeed('disconnected', 'Disconnected');
+  transportState = 'disconnected';
+  refresh();
   setTimeout(connect, reconnDelay);
   reconnDelay = Math.min(reconnDelay * 1.5, 30000);
 }
 
-setInterval(refresh, 10000);
+setInterval(refresh, 5000);
 connect();
 </script>
 </body>
