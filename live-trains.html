@@ -276,6 +276,26 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.35);
       z-index: 9999 !important;
     }
+    #map.has-highlighted-train .train-marker:not(.train-marker-selected) .train-pill { opacity: .4; }
+    #map.has-highlighted-train .train-marker:not(.train-marker-selected):is(:hover, :focus-visible) .train-pill { opacity: 1; }
+    #map .train-marker-selected .train-pill {
+      outline: 2px solid #d9ff43;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 6px #08100e, 0 0 16px 3px #d9ff4360;
+      transform: scale(1.3);
+    }
+    #map .train-marker-selected .train-pill::after {
+      content: 'Selected';
+      position: absolute; left: 50%; top: calc(100% + 7px); transform: translateX(-50%);
+      padding: 2px 5px; border-radius: 2px;
+      background: #d9ff43; color: #08100e;
+      font: 700 8px/1.4 var(--mono); text-transform: uppercase;
+      pointer-events: none;
+    }
+    .detail-map-status {
+      margin: 8px 0; padding: 6px 8px; border-left: 2px solid #d9ff43;
+      font-size: 12px; line-height: 1.4;
+    }
 
     /* ── CLUSTER ICONS ──────────────────────────────────────────── */
     /* ── POPUP ──────────────────────────────────────────────────── */
@@ -857,9 +877,9 @@
 <!-- Scripts -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data/berth-locations.js"></script>
-<script src="data/uk-boundary.js"></script>
-<script src="data/berth-quality.js"></script>
-<script src="assets/rail-position.js"></script>
+<script src="data/uk-boundary.js?v=20260912-coast2"></script>
+<script src="data/berth-quality.js?v=20260912-coast2"></script>
+<script src="assets/rail-position.js?v=20260912-coast2"></script>
 <script>
 'use strict';
 
@@ -1175,7 +1195,7 @@ function makeIcon(hc, type, delay, delayStatus) {
   }
   return L.divIcon({
     html: `<div class="train-pill" style="background:${cfg.color};color:#fff">${hc}${badge}</div>`,
-    className: '',
+    className: 'train-marker',
     iconSize:   null,
     iconAnchor: [20, 9],
   });
@@ -1183,7 +1203,7 @@ function makeIcon(hc, type, delay, delayStatus) {
 
 // ── Visibility logic ─────────────────────────────────────────────────────────
 function shouldShow(hc, t) {
-  return activeFilters.has(t.type);
+  return hc === selectedHc || activeFilters.has(t.type);
 }
 
 function setMarkerVisibility(hc, show) {
@@ -1192,6 +1212,27 @@ function setMarkerVisibility(hc, show) {
   const visible = visibleTrains.has(hc);
   if (show && !visible) { trainLayer.addLayer(mk); visibleTrains.add(hc); }
   else if (!show && visible) { trainLayer.removeLayer(mk); visibleTrains.delete(hc); }
+}
+
+function setSelectedTrainMarker(hc) {
+  const previous = selectedHc;
+  selectedHc = hc;
+  if (previous && previous !== hc) {
+    const marker = trainMk.get(previous);
+    const train = trainData[previous];
+    marker?.getElement()?.classList.remove('train-marker-selected');
+    marker?.getElement()?.setAttribute('aria-label', 'Train ' + previous);
+    marker?.setZIndexOffset(zOrder(train?.type));
+    if (train) setMarkerVisibility(previous, shouldShow(previous, train));
+  }
+  const marker = trainMk.get(hc);
+  if (marker) {
+    setMarkerVisibility(hc, true);
+    marker.setZIndexOffset(10000);
+    marker.getElement()?.classList.add('train-marker-selected');
+    marker.getElement()?.setAttribute('aria-label', 'Selected train ' + hc);
+  }
+  map.getContainer().classList.toggle('has-highlighted-train', Boolean(marker));
 }
 
 // ── State update from WebSocket ──────────────────────────────────────────────
@@ -1249,7 +1290,7 @@ function applyState(incomingTrains) {
   lastUpdate = new Date();
   if (pendingLinkedTrain) focusLinkedTrain(corrected);
   else if (selectedHc) {
-    const selected = trainData[selectedHc] || (selectedHc === linkedHeadcode ? corrected[selectedHc] : null);
+    const selected = corrected[selectedHc];
     if (selected) selectTrain(selectedHc, selected);
     else closeTrainInspector();
   }
@@ -1728,7 +1769,7 @@ function selectTrain(hc, t) {
     pendingLinkedTrain = false;
     setPlotterTargetStatus('');
   }
-  selectedHc = hc;
+  setSelectedTrainMarker(hc);
   const cfg = TYPES[t.type] || TYPES.special;
   const mapped = trainMk.has(hc);
   const trajectory = trainTrajectories.get(hc) || [];
@@ -1744,6 +1785,7 @@ function selectTrain(hc, t) {
   body.innerHTML = `
     <div class="detail-hc" style="color:${cfg.color}">${hc}</div>
     <div class="detail-type-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}</div>
+    ${mapped ? '' : '<p class="detail-map-status">Waiting for a mapped berth to highlight this train.</p>'}
     <div class="observed-speed ${speed ? '' : 'unavailable'}">
       <span>Last observed segment speed</span>
       <strong>${speed ? `${speed.mph}<small>mph</small>` : '-'}</strong>
@@ -1775,12 +1817,12 @@ function selectTrain(hc, t) {
   `;
 }
 
-function closeTrainInspector() {
-  if (pendingLinkedTrain && selectedHc === linkedHeadcode) {
+function closeTrainInspector(keepPending = false) {
+  if (!keepPending && pendingLinkedTrain && selectedHc === linkedHeadcode) {
     pendingLinkedTrain = false;
     setPlotterTargetStatus('');
   }
-  selectedHc = null;
+  setSelectedTrainMarker(null);
   highlightTrajectory(null);
   document.body.classList.remove('train-selected');
   document.getElementById('trainInspector').classList.remove('open');
@@ -1816,16 +1858,12 @@ function focusLinkedTrain(trains) {
   const train = trains[linkedHeadcode];
   if (!train) {
     setPlotterTargetStatus(`Train ${linkedHeadcode} is not in the current feed. Waiting for a new observation.`);
-    if (selectedHc === linkedHeadcode) {
-      // Clear a stale inspector without cancelling the pending link.
-      selectedHc = null;
-      closeTrainInspector();
-    }
+    if (selectedHc === linkedHeadcode) closeTrainInspector(true);
     return;
   }
   selectTrain(linkedHeadcode, train);
   if (!trainMk.has(linkedHeadcode)) {
-    setPlotterTargetStatus(`Train ${linkedHeadcode} is in the feed. Its current berth has no checked map position.`);
+    setPlotterTargetStatus(`The current berth for ${linkedHeadcode} has no checked map position.`);
     return;
   }
   pendingLinkedTrain = false;

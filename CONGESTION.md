@@ -67,3 +67,12 @@ Run `node scripts/build-location-quality.cjs` to rebuild the checked lookup and
 
 Run `node scripts/test-rail-position.cjs` for location and bridge regression checks.
 No operator GPS access has been added or implied.
+
+## Coastal guard (20260912-coast2)
+
+Publish `data/uk-boundary.js` with the other shared assets. The builder, resolver
+and final map eligibility check use its existing UK operational mask (including
+its 2 km coastal tolerance). Missing boundary data fails closed: services remain
+listed, but are not plotted. This rejects offshore/foreign coordinates; it does
+not establish exact track alignment. HTML asset URLs are versioned to avoid
+mixing cached pre-validation JavaScript with the corrected lookup.

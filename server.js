@@ -47,6 +47,7 @@ console.log(`[Berths] ${berthLookup.size} entries from ${ctx.window.BERTH_DATA.l
 const RailPosition = require('./assets/rail-position.js');
 const qualityContext = { window: {} };
 vm.runInNewContext(fs.readFileSync('./data/berth-quality.js', 'utf8'), qualityContext);
+vm.runInNewContext(fs.readFileSync('./data/uk-boundary.js', 'utf8'), qualityContext);
 const positionQuality = qualityContext.window.BERTH_QUALITY;
 const { createRouteLookup } = require('./assets/wtt-routes.js');
 const findScheduledRoute = createRouteLookup(JSON.parse(gunzipSync(fs.readFileSync('./data/wtt_routes.json.gz'))));
@@ -86,7 +87,7 @@ function updateTDPosition({ area_id, to, descr, ts }) {
   trainState.set(hc, RailPosition.resolve({
     td: area_id, berth: to, type: classifyTrain(hc), ts: stamp,
     name: berthLookup.get(`${area_id}:${to}`)?.name || 'Unknown berth',
-  }, positionQuality));
+  }, positionQuality, qualityContext.window.UK_OPERATIONAL_MASK));
 }
 function handleCA(msg) { updateTDPosition(msg); }
 function handleCB({ descr }) {

@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));let socket;
  await page.routeWebSocket('ws://localhost:3001',ws=>{socket=ws;});
- await page.route('**/data/berth-quality.js',async route=>{
+ await page.route('**/data/berth-quality.js*',async route=>{
   const response=await route.fetch();
   const fixture={};for(const [berth,lat,lon,name]of [['1234',51.53,-.13,'Test junction'],['1235',51.55,-.13,'Next berth'],['2000',51.535,-.13,'Test junction'],['2001',51.53,-.14,'Test junction'],['2002',53,-.13,'Other location']])fixture['X0:'+berth]={lat,lon,name,status:'track-estimate',source:'Test fixture'};
   await route.fulfill({response,body:(await response.text())+';Object.assign(window.BERTH_QUALITY.positions,'+JSON.stringify(fixture)+');'});

@@ -13,6 +13,8 @@ function corrected(o){let best;
  for(let i=1;i<w.geometry.length;i++){const p=project(o,w.geometry[i-1],w.geometry[i]),d=distance(o,p)*1000;if(!best||d<best.d)best={...p,d,way:String(w.id)};}}
  if(!best||best.d>100)throw Error('Override does not match its documented railway');return best;
 }
+vm.runInNewContext(fs.readFileSync(path.join(root,'data/uk-boundary.js'),'utf8'),ctx);
+const {insideBoundary}=require('../assets/rail-position.js');
 const groups=new Map();for(const loc of locations)for(const b of loc.b||[]){const key=loc.td+':'+b;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(loc);}
 const positions={},summary={};
 for(const [key,locs]of groups){const loc=locs[0],o=overrides[loc.tip],p=candidates[key];let r;
@@ -20,6 +22,7 @@ for(const [key,locs]of groups){const loc=locs[0],o=overrides[loc.tip],p=candidat
  else if(o){const q=corrected(o);r={lat:+q.lat.toFixed(6),lon:+q.lon.toFixed(6),status:'track-estimate',label:loc.tip==='TIVITNL'?'Mapped tunnel-area estimate':'Mapped track estimate',source:'OpenStreetMap',sourceUrl:'https://www.openstreetmap.org/way/'+q.way,reason:o.reason,offsetMetres:Math.round(distance(loc,q)*1000)};}
  else if(p&&['osm-snap','freight-snap'].includes(p.source)&&p.lat>=49.8&&p.lat<=61&&p.lon>=-8.7&&p.lon<=2&&distance(loc,p)*1000<=250){r={lat:p.lat,lon:p.lon,status:p.source==='osm-snap'?'track-estimate':'route-estimate',source:p.source,offsetMetres:Math.round(distance(loc,p)*1000),reason:p.source==='osm-snap'?'Nearby mapped track; exact berth and line unverified':'Approximate local route geometry; exact track and berth unverified'};}
  else r={status:'unavailable',reason:'No supported railway coordinate within 250 metres'};
+ if(r.status!=='unavailable'&&!insideBoundary(r.lat,r.lon,ctx.window.UK_OPERATIONAL_MASK))r={status:'unavailable',reason:'Outside UK coastal validation area'};
  r.name=loc.n;positions[key]=r;summary[r.status]=(summary[r.status]||0)+1;
 }
 const data={version:1,maxAutomaticOffsetMetres:250,summary,positions};
