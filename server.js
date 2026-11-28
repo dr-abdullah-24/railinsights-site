@@ -115,23 +115,35 @@ function handleTRUST(msg) {
   }
 
   if (header.msg_type === '0003') {
-    const delay = parseInt(body.timetable_variation, 10);
-    const status = body.variation_status || '';
-    if (!isNaN(delay)) {
+    const actual = Number(body.actual_timestamp);
+    if (Number.isSafeInteger(actual) && actual > 0 && actual <= Date.now() + 60_000) {
       const existing = trustState.get(hc);
       const prev = existing?.trainId === trainId ? existing : {};
       const activation = uidMap.get(hc);
       const uid = activation?.trainId === trainId ? activation.uid : null;
       const planned = body.planned_timestamp ? Number(body.planned_timestamp) : null;
+      const eventType = body.event_type || '';
+      const stanox = body.loc_stanox || '';
+      const queuedAt = Number(header.msg_queue_timestamp) || Date.now();
+      const sameEvent = planned > 0 && stanox && prev.planned === planned
+        && prev.stanox === stanox && prev.eventType === eventType;
+      if (sameEvent && queuedAt < prev.queuedAt) return;
+      const sameEventCorrection = sameEvent && (body.correction_ind === true || body.correction_ind === 'true');
+      if (!sameEventCorrection && (actual < existing?.actual || (actual === existing?.actual && queuedAt <= existing.queuedAt))) return;
       const serviceCode = body.train_service_code || prev.serviceCode || '';
+      const variation = String(body.timetable_variation ?? '').trim();
       trustState.set(hc, {
         trainId,
-        delay,
-        status,
+        delay: /^-?\d+$/.test(variation) && Number.isSafeInteger(Number(variation)) ? Number(variation) : null,
+        status: String(body.variation_status || '').trim().toUpperCase(),
         planned,
-        actual:      body.actual_timestamp     ? Number(body.actual_timestamp)     : null,
+        actual,
+        queuedAt,
+        stanox,
+        offRoute: body.offroute_ind === true || body.offroute_ind === 'true',
+        terminated: body.train_terminated === true || body.train_terminated === 'true',
         nextRunMin:  body.next_report_run_time ? Number(body.next_report_run_time) : null,
-        eventType:   body.event_type  || '',
+        eventType,
         platform:    body.platform    || '',
         serviceCode,
         route: findScheduledRoute({ headcode: hc, uid, serviceCode, planned }),
@@ -230,6 +242,8 @@ function buildPayload() {
       delayStatus: trust.status,
       planned:     trust.planned,
       actual:      trust.actual,
+      offRoute:    trust.offRoute,
+      terminated:  trust.terminated,
       nextRunMin:  trust.nextRunMin,
       eventType:   trust.eventType,
       platform:    trust.platform,

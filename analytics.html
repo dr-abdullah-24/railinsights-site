@@ -336,7 +336,13 @@
 
     .sort-btns { display: flex; flex-wrap: wrap; gap: 6px; }
     .empty-msg { font-size: .875rem; color: var(--text-2); text-align: center; padding: 20px 0; }
-    .dist-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 3ch; align-items: center; gap: 12px; }
+    .dist-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 3ch; align-items: center; gap: 12px; }
+    .metrics-method { margin: 14px 0 18px; font-size: .875rem; color: var(--text-2); }
+    .metrics-method summary { cursor: pointer; width: fit-content; color: var(--text); font-weight: 600; }
+    .metrics-method ul { margin: 8px 0 8px 19px; max-width: 76ch; }
+    .metrics-method li + li { margin-top: 4px; }
+    .metrics-method a { margin-inline-end: 10px; }
+    .wallboard .metrics-method { display: none; }
     #distChart { display: grid; gap: 10px; }
     .dist-label, .dist-count { color: var(--text-2); font: 500 .8125rem var(--mono); }
     .dist-count { color: var(--text); text-align: right; }
@@ -440,17 +446,17 @@
 <!-- ── KPI STRIP ──────────────────────────────────────────────────── -->
 <div class="kpi-strip">
   <div class="kpi">
-    <div class="kpi-label">On time</div>
-    <div class="kpi-val" id="kpiPPM">—</div>
-    <div class="kpi-sub">Of trains with timing data</div>
+    <div class="kpi-label">Early or &lt;1 min late</div>
+    <div class="kpi-val" id="kpiWithinMinute">—</div>
+    <div class="kpi-sub" id="withinMinuteScope">Latest timed movements</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Cancellation reports</div>
+    <div class="kpi-label">Cancellation messages</div>
     <div class="kpi-val" id="kpiCaSL">—</div>
     <div class="kpi-sub" id="cancelScope">All regions · current feed session</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Average delay</div>
+    <div class="kpi-label">Average lateness</div>
     <div class="kpi-val warn" id="kpiAverageDelay">—</div>
     <div class="kpi-sub" id="delayScope">Per delayed service</div>
   </div>
@@ -460,6 +466,19 @@
     <div class="kpi-sub" id="coverageScope">Trains with timing data</div>
   </div>
 </div>
+
+<details class="metrics-method">
+  <summary>How these figures are calculated</summary>
+  <ul>
+    <li>One row per observed headcode. The snapshot uses TD or TRUST observations from the last 30 minutes and excludes trains marked cancelled or terminated.</li>
+    <li>Lateness is actual minus planned time at the latest TRUST movement. Timing coverage is the share of tracked headcodes whose latest report gives a recent pair of times on the planned route. The delayed list starts at one minute late.</li>
+    <li>Passenger and freight groups follow the feed’s headcode classes. The percentages apply dashboard thresholds to the latest movements. ORR publishes separate measures for recorded passenger stops and commercial freight destination outcomes and attribution.</li>
+    <li>Regional figures use the latest TD area reported within the same window. Unassigned trains count in the overall figures. Cancellation messages cover all areas since the feed bridge started and may include repeated messages about the same service.</li>
+  </ul>
+  <a class="context-link" href="https://www.networkrail.co.uk/wp-content/uploads/2021/04/Catalogue-of-Railway-Code-Systems.pdf#page=13">Network Rail TRUST</a>
+  <a class="context-link" href="https://dataportal.orr.gov.uk/media/lvqlsyh3/passenger-performance-quality-report.pdf">ORR passenger definitions</a>
+  <a class="context-link" href="https://dataportal.orr.gov.uk/media/1233/freight-quality-report.pdf">ORR freight definitions</a>
+</details>
 
 <div class="main">
   <section class="panel delays-panel" aria-labelledby="delayed-services-heading">
@@ -472,7 +491,7 @@
         <button class="icon-control" type="button" data-sort="delay" aria-label="Worst delay" data-tooltip="Sort by worst delay" aria-pressed="true">
           <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-delay-sort"></use></svg>
         </button>
-        <button class="icon-control" type="button" data-sort="time" aria-label="Newest report" data-tooltip="Sort by newest report" aria-pressed="false">
+        <button class="icon-control" type="button" data-sort="time" aria-label="Most recent movement" data-tooltip="Sort by most recent movement" aria-pressed="false">
           <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-recent-sort"></use></svg>
         </button>
         <button class="icon-control" type="button" data-sort="type" aria-label="Service type" data-tooltip="Sort by service type" aria-pressed="false">
@@ -486,11 +505,11 @@
         <thead>
           <tr>
             <th scope="col">Headcode</th>
-            <th scope="col">Reported delay</th>
-            <th scope="col">Last known location</th>
+            <th scope="col">Lateness</th>
+            <th scope="col">Latest TD berth</th>
             <th scope="col">Origin → destination<span class="sr-only"> (scheduled)</span></th>
             <th scope="col">Service type</th>
-            <th scope="col">Report age</th>
+            <th scope="col">Movement age</th>
           </tr>
         </thead>
         <tbody id="delayList">
@@ -502,7 +521,7 @@
 
   <div class="insight-layout">
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
-    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight performance</h2></div>
+    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Passenger and freight timing snapshot</h2></div>
     <div class="panel-body">
       <div class="comparison-cards" id="serviceComparison"></div>
     </div>
@@ -580,10 +599,10 @@
         </div>
       </div>
       <div>
-        <h3 id="control-areas-heading">Most delayed control areas</h3>
+        <h3 id="control-areas-heading">Lateness by current control area</h3>
         <div class="table-wrap" role="region" aria-labelledby="control-areas-heading" tabindex="0">
           <table class="delay-table control-area-table">
-            <thead><tr><th scope="col">Control area</th><th scope="col">Delayed</th><th scope="col">Delay minutes</th></tr></thead>
+            <thead><tr><th scope="col">Control area</th><th scope="col">Delayed</th><th scope="col">Combined lateness (min)</th></tr></thead>
             <tbody id="controlAreaDelays"></tbody>
           </table>
         </div>
@@ -728,14 +747,17 @@ const TIMING_SERVICES = [
   { type: 'freight', name: 'Freight', threshold: 15 },
 ];
 const DIST_BANDS = [
-  { label: '1–2 min', max: 2, color: '#f59e0b' },
-  { label: '3–5 min', max: 5, color: '#f97316' },
-  { label: '6–10 min', max: 10, color: '#ef4444' },
-  { label: '11–20 min', max: 20, color: '#dc2626' },
-  { label: '>20 min', max: Infinity, color: '#b91c1c' },
+  { label: '1–<3 min', upper: 3, color: '#f59e0b' },
+  { label: '3–<6 min', upper: 6, color: '#f97316' },
+  { label: '6–<11 min', upper: 11, color: '#ef4444' },
+  { label: '11–<21 min', upper: 21, color: '#dc2626' },
+  { label: '21+ min', upper: Infinity, color: '#b91c1c' },
 ];
 
-const SNAPSHOT_MAX_AGE = 60_000;
+const MINUTE_MS = 60_000;
+const SNAPSHOT_MAX_AGE = MINUTE_MS;
+const OBSERVATION_MAX_AGE = 30 * MINUTE_MS;
+const TIMING_STATUSES = new Set(['ON TIME', 'EARLY', 'LATE']);
 let trainData = {};
 let cancelCounts = null;
 let lastSnapshotAt = null;
@@ -940,11 +962,6 @@ function formatTime(timestamp) {
   return new Date(timestamp).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' });
 }
 
-function delayReportTimestamp(train, now) {
-  const timestamp = train.delayTs;
-  return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= now + 30_000 ? timestamp : null;
-}
-
 function reportAgeText(timestamp, now) {
   if (timestamp === null) return 'Unknown';
   const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
@@ -952,8 +969,15 @@ function reportAgeText(timestamp, now) {
 }
 
 // ── Compute ────────────────────────────────────────────────────────
-function isReportedLate(train) {
-  return !train.cancelled && train.delayStatus === 'LATE' && Number.isFinite(train.delay) && train.delay > 0;
+function recentObservation(timestamp, now) {
+  return Number.isSafeInteger(timestamp) && timestamp > 0
+    && timestamp > now - OBSERVATION_MAX_AGE && timestamp <= now + MINUTE_MS;
+}
+
+function movementLateness(train, now) {
+  if (!recentObservation(train.actual, now) || !Number.isSafeInteger(train.planned) || train.planned <= 0
+    || train.planned > 8.64e15 || train.offRoute === true || !TIMING_STATUSES.has(train.delayStatus)) return null;
+  return (train.actual - train.planned) / MINUTE_MS;
 }
 
 function newTimingStats() {
@@ -964,23 +988,23 @@ function newTimingStats() {
   };
 }
 
-function recordTiming(stats, train, late) {
+function recordTiming(stats, train, lateness) {
   stats.tracked++;
   const service = TIMING_SERVICES.find(({ type }) =>
     type === 'passenger' ? PAX_TYPES.has(train.type) : train.type === type);
   if (service) stats[service.type].tracked++;
-  if (!late && train.delayStatus !== 'ON TIME' && train.delayStatus !== 'EARLY') return;
+  if (lateness === null) return;
 
   stats.timed++;
-  if (late) stats.late++;
-  if (train.delayStatus === 'ON TIME') stats.onTime++;
+  if (lateness >= 1) stats.late++;
+  else stats.onTime++;
   if (service) {
     stats[service.type].timed++;
-    if (!late || train.delay <= service.threshold) stats[service.type].within++;
+    if (lateness <= service.threshold) stats[service.type].within++;
   }
 }
 
-function compute(serviceEntries) {
+function compute(serviceEntries, now) {
   const scoped = newTimingStats();
   const regions = new Map(ZONES.map(zone => [zone.id, newTimingStats()]));
   const delayed = [];
@@ -989,22 +1013,25 @@ function compute(serviceEntries) {
   let delayMinutes = 0;
 
   for (const [headcode, train] of serviceEntries) {
-    if (train.cancelled) continue;
-    const late = isReportedLate(train);
-    const region = regions.get(TD_TO_ZONE[train.td]);
-    if (region) recordTiming(region, train, late);
-    if (!inSelectedZones(train)) continue;
+    if (train.cancelled || train.terminated) continue;
+    const recentBerth = recentObservation(train.ts, now);
+    if (!recentBerth && !recentObservation(train.actual, now)) continue;
+    const lateness = movementLateness(train, now);
+    const regionId = recentBerth ? TD_TO_ZONE[train.td] : undefined;
+    const region = regions.get(regionId);
+    if (region) recordTiming(region, train, lateness);
+    if (selectedZones.size && !selectedZones.has(regionId)) continue;
 
-    recordTiming(scoped, train, late);
-    if (!late) continue;
+    recordTiming(scoped, train, lateness);
+    if (lateness === null || lateness < 1) continue;
 
-    delayed.push([headcode, train]);
-    delayMinutes += train.delay;
-    bands[DIST_BANDS.findIndex(band => train.delay <= band.max)]++;
-    if (train.td) {
+    delayed.push({ headcode, train, lateness });
+    delayMinutes += lateness;
+    bands[DIST_BANDS.findIndex(band => lateness < band.upper)]++;
+    if (recentBerth && train.td) {
       const area = areas.get(train.td) || { late: 0, delayMinutes: 0 };
       area.late++;
-      area.delayMinutes += train.delay;
+      area.delayMinutes += lateness;
       areas.set(train.td, area);
     }
   }
@@ -1027,7 +1054,10 @@ function refresh() {
     : 'All regions · current feed session');
 
   if (!current) {
-    for (const id of ['kpiPPM', 'kpiAverageDelay', 'kpiCoverage']) set(id, '—');
+    lastTrendSampleAt = null;
+    otpHistory.length = 0;
+    for (const id of ['kpiWithinMinute', 'kpiAverageDelay', 'kpiCoverage']) set(id, '—');
+    set('withinMinuteScope', 'Latest timed movements');
     set('delayScope', 'Per delayed service');
     set('coverageScope', 'Trains with timing data');
     set('zoneBar', 'Waiting for train data…');
@@ -1037,11 +1067,12 @@ function refresh() {
   }
 
   const entries = Object.entries(trainData).filter(([, train]) => matchesServiceType(train));
-  const metrics = compute(entries);
+  const metrics = compute(entries, now);
   const { scoped, delayMinutes, delayed } = metrics;
-  set('kpiPPM', formatPercentage(scoped.onTime, scoped.timed));
+  set('kpiWithinMinute', formatPercentage(scoped.onTime, scoped.timed));
+  set('withinMinuteScope', scoped.timed ? scoped.onTime + ' of ' + scoped.timed + ' timed trains' : 'Latest timed movements');
   set('kpiAverageDelay', scoped.late ? (delayMinutes / scoped.late).toFixed(1) + ' min' : '—');
-  set('delayScope', scoped.timed ? Math.round(delayMinutes).toLocaleString('en-GB') + ' min total' : 'Per delayed service');
+  set('delayScope', scoped.timed ? Math.round(delayMinutes).toLocaleString('en-GB') + ' min combined snapshot lateness' : 'Per delayed service');
   set('kpiCoverage', formatPercentage(scoped.timed, scoped.tracked));
   set('coverageScope', scoped.tracked ? scoped.timed + ' of ' + scoped.tracked + ' trains' : 'No tracked trains in this view');
 
@@ -1099,14 +1130,10 @@ function renderDelayBreakdown({ scoped, bands, areas }) {
   }
   if (scoped.passenger.timed && (lastTrendSampleAt === null || lastSnapshotAt - lastTrendSampleAt >= 10_000)) {
     lastTrendSampleAt = lastSnapshotAt;
-    otpHistory.push(Math.round(scoped.passenger.within / scoped.passenger.timed * 100));
+    otpHistory.push({ at: lastSnapshotAt, percent: 100 * scoped.passenger.within / scoped.passenger.timed });
     if (otpHistory.length > 80) otpHistory.shift();
   }
   renderTrend();
-}
-
-function inSelectedZones(train) {
-  return selectedZones.size === 0 || selectedZones.has(TD_TO_ZONE[train.td]);
 }
 
 function matchesServiceType(train) {
@@ -1121,7 +1148,7 @@ function formatPercentage(count, total) {
 function renderComparison(scoped, regions, activeRegions) {
   const services = TIMING_SERVICES.filter(service => selectedService === 'all' || service.type === selectedService);
   set('comparison-heading', services.length === 1
-    ? services[0].name + ' performance' : 'Passenger and freight performance');
+    ? services[0].name + ' timing snapshot' : 'Passenger and freight timing snapshot');
   document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
     const { within, timed, tracked } = scoped[type];
     return `<article class="comparison-card">
@@ -1162,10 +1189,10 @@ function plotterLink(target, label, title, className = '') {
 function renderDelayedServices(now, delayed = null, tracked = 0) {
   const current = delayed !== null;
   const lateList = current ? delayed
-    .map(([headcode, train]) => ({ headcode, train, reportedAt: delayReportTimestamp(train, now) }))
+    .slice()
     .sort((a, b) => {
-      const delayOrder = b.train.delay - a.train.delay;
-      if (sortMode === 'time') return (b.reportedAt ?? 0) - (a.reportedAt ?? 0) || delayOrder;
+      const delayOrder = b.lateness - a.lateness;
+      if (sortMode === 'time') return b.train.actual - a.train.actual || delayOrder;
       if (sortMode === 'type') return (a.train.type || 'z').localeCompare(b.train.type || 'z') || delayOrder;
       return delayOrder;
     }) : [];
@@ -1185,10 +1212,11 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
   const activeLink = document.activeElement;
   const focusedRow = list.contains(activeLink) ? activeLink.closest('tr')?.dataset.headcode : null;
   const focusedTrainLink = activeLink?.classList.contains('delay-headcode');
-  list.innerHTML = lateList.map(({headcode, train, reportedAt}) => {
+  list.innerHTML = lateList.map(({ headcode, train, lateness }) => {
     const typeLabel = TYPE_LABELS[train.type] || TYPE_LABELS.special;
     const serviceRef = train.uid ? 'UID ' + train.uid : train.serviceCode ? 'TSC ' + train.serviceCode : '';
     const locationRef = [train.td, train.berth].filter(Boolean).join(' / ');
+    const locationDetail = [locationRef, !recentObservation(train.ts, now) ? 'Berth report not recent' : ''].filter(Boolean).join(' · ');
     const locationName = train.name || 'Unknown location';
     const locationTarget = {};
     if (train.td && train.berth) {
@@ -1205,9 +1233,10 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
         '<span class="delay-route-line"><span class="delay-route-mark" aria-hidden="true">↳</span><span>' +
         '<span class="sr-only">Destination </span>' + esc(train.scheduledDestination) + '</span></span>'
       : '<span class="delay-route-unavailable">Unavailable</span>';
-    const reportAge = reportAgeText(reportedAt, now);
-    const reportTime = reportedAt === null ? reportAge
-      : '<time datetime="' + new Date(reportedAt).toISOString() + '" title="' + formatTime(reportedAt) + ' UK">' + reportAge + '</time>';
+    const reportAge = reportAgeText(train.actual, now);
+    const reportTime = '<time datetime="' + new Date(train.actual).toISOString() + '" title="' + formatTime(train.actual) + ' UK">' + reportAge + '</time>';
+    const secondsLate = Math.floor((train.actual - train.planned) / 1000);
+    const displayLateness = Math.floor(secondsLate / 60) + ' min' + (secondsLate % 60 ? ' ' + (secondsLate % 60) + ' sec' : '');
     const timing = [
       Number.isFinite(train.planned) && train.planned > 0 ? 'Planned ' + formatTime(train.planned) : '',
       Number.isFinite(train.actual) && train.actual > 0 ? 'Actual ' + formatTime(train.actual) : '',
@@ -1216,9 +1245,9 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
     return '<tr data-headcode="' + esc(headcode) + '"><th scope="row">' +
       plotterLink({ train: headcode }, headcode, 'Show this train in Live Train Plotter', 'delay-headcode') +
       (serviceRef ? '<span class="delay-detail">' + esc(serviceRef) + '</span>' : '') +
-      '</th><td class="delay-value' + (train.delay > 15 ? ' severe' : '') + '">+' + train.delay + ' min' +
+      '</th><td class="delay-value' + (lateness > 15 ? ' severe' : '') + '">+' + displayLateness +
       '</td><td>' + locationLink +
-      (locationRef ? '<span class="delay-detail">' + esc(locationRef) + '</span>' : '') +
+      (locationDetail ? '<span class="delay-detail">' + esc(locationDetail) + '</span>' : '') +
       '</td><td class="delay-route">' + route +
       '</td><td>' + esc(typeLabel) + (event ? '<span class="delay-detail">' + esc(event) + '</span>' : '') +
       '</td><td class="delay-age">' + reportTime +
@@ -1239,17 +1268,14 @@ function renderTrend() {
   chart.toggleAttribute('hidden', !enoughSamples);
   const first = otpHistory.at(0);
   const last = otpHistory.at(-1);
-  set('trendSummary', enoughSamples ? `No more than 3 min late · ${first}% at first sample, ${last}% latest`
+  set('trendSummary', enoughSamples ? `No more than 3 min late · ${Math.round(first.percent)}% at first sample, ${Math.round(last.percent)}% latest`
     : first === undefined ? 'No passenger timing samples in this view.'
     : 'Waiting for a second passenger timing sample.');
   if (!enoughSamples) return;
   const W = 260, H = 52, P = 2;
-  const min  = Math.max(0,   Math.min(...otpHistory) - 4);
-  const max  = Math.min(100, Math.max(...otpHistory) + 4);
-  const span = Math.max(max - min, 1);
-  const pts  = otpHistory.map((v, i) => {
-    const x = P + (i / (otpHistory.length - 1)) * (W - P * 2);
-    const y = H - P - ((v - min) / span) * (H - P * 2);
+  const pts  = otpHistory.map(({ at, percent }) => {
+    const x = P + ((at - first.at) / (last.at - first.at)) * (W - P * 2);
+    const y = H - P - (percent / 100) * (H - P * 2);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   trendLine.setAttribute('points', pts.join(' '));
