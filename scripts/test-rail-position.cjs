@@ -13,6 +13,14 @@ assert.ok(distance(maidenhead,{lat:51.51838,lon:-.72281})<.05);
 const missing=RailPosition.resolve({...base,berth:'UNKNOWN'},quality,mask);
 assert.equal(missing.lat,null);assert.equal(missing.lon,null);assert.equal(RailPosition.canMap(missing),false);
 assert.equal(RailPosition.canMap(RailPosition.resolve(base,undefined)),false);
+const hanslope = quality.reportingLocations['R2:3278'];
+assert.equal(hanslope.name, 'Hanslope Jn');
+assert.ok(distance(hanslope, quality.positions['R2:3280']) < .01);
+assert.equal(RailPosition.resolve({td:'R2',berth:'3278'},quality,mask).positionStatus,'unavailable');
+for (const [key, place] of Object.entries(quality.reportingLocations)) {
+  assert.equal(quality.positions[key], undefined);
+  assert.ok(RailPosition.insideBoundary(place.lat, place.lon, mask));
+}
 const s=analyse({missing,whiteball},{type:'all',threshold:0,age:10},now);
 assert.equal(s.late.length,2);assert.equal(s.clusters.length,0);
 assert.ok(s.late.some(t=>t.positionStatus==='unavailable'));

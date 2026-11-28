@@ -253,7 +253,7 @@
 
     /* ── TRAIN PILL MARKERS ─────────────────────────────────────── */
     .train-pill {
-      display: inline-block;
+      display: inline-flex; align-items: center; gap: 4px;
       position: relative;
       font: 700 10px/1.4 var(--mono);
       padding: 2px 6px; border-radius: 4px;
@@ -264,6 +264,13 @@
       transition: transform 0.1s, box-shadow 0.1s;
       user-select: none;
     }
+    .train-type-icon {
+      width: 13px; height: 13px; flex: none;
+      fill: none; stroke: currentColor; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .twin-filter .train-type-icon { color: var(--legend); }
+    .twin-filter:not(.active) .train-type-icon { opacity: .28; }
     .delay-badge {
       position: absolute; top: -7px; right: -5px;
       font: 700 8px/1 var(--mono); padding: 2px 3px;
@@ -292,6 +299,8 @@
       font: 700 8px/1.4 var(--mono); text-transform: uppercase;
       pointer-events: none;
     }
+    #map .train-marker-approximate .train-pill { outline-style: dashed; }
+    #map .train-marker-approximate .train-pill::after { content: 'Approximate'; }
     .detail-map-status {
       margin: 8px 0; padding: 6px 8px; border-left: 2px solid #d9ff43;
       font-size: 12px; line-height: 1.4;
@@ -696,6 +705,16 @@
   <link rel="stylesheet" href="assets/product-suite.css" />
 </head>
 <body class="product-app product-map live-operations">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="plotter-icon-passenger" viewBox="0 0 24 24">
+    <path d="M3 15V7a2 2 0 0 1 2-2h8c3.5 0 5.5 3.2 8 7l1 2a1 1 0 0 1-1 1.5H3Zm3-7h3v3H6zm6 3h6m-2.5-4.5L14 11M2 21h20"/>
+    <circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+  </symbol>
+  <symbol id="plotter-icon-freight" viewBox="0 0 24 24">
+    <rect x="4" y="5" width="16" height="9" rx="1"/>
+    <path d="M8 8v3m4-3v3m4-3v3M2 16h20"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>
+  </symbol>
+</svg>
 
 <header class="app-header">
   <nav class="nav">
@@ -806,11 +825,11 @@
     </aside>
 
     <div class="twin-legend" aria-label="Clickable train type filters">
-      <button type="button" class="twin-filter active" data-type="express" onclick="toggleMapFilter('express')"><i style="--legend:#1857c9"></i><span>Express</span><b id="legend-express">0</b></button>
-      <button type="button" class="twin-filter active" data-type="passenger" onclick="toggleMapFilter('passenger')"><i style="--legend:#13a6be"></i><span>Stopping</span><b id="legend-passenger">0</b></button>
+      <button type="button" class="twin-filter active" data-type="express" onclick="toggleMapFilter('express')"><svg class="train-type-icon" style="--legend:#70a6ff" aria-hidden="true" focusable="false"><use href="#plotter-icon-passenger"></use></svg><span>Express</span><b id="legend-express">0</b></button>
+      <button type="button" class="twin-filter active" data-type="passenger" onclick="toggleMapFilter('passenger')"><svg class="train-type-icon" style="--legend:#55d4e5" aria-hidden="true" focusable="false"><use href="#plotter-icon-passenger"></use></svg><span>Stopping</span><b id="legend-passenger">0</b></button>
       <button type="button" class="twin-filter active" data-type="ecs" onclick="toggleMapFilter('ecs')"><i style="--legend:#8b5cf6"></i><span>ECS</span><b id="legend-ecs">0</b></button>
       <button type="button" class="twin-filter active" data-type="loco" onclick="toggleMapFilter('loco')"><i style="--legend:#f59e0b"></i><span>Light loco</span><b id="legend-loco">0</b></button>
-      <button type="button" class="twin-filter active" data-type="freight" onclick="toggleMapFilter('freight')"><i style="--legend:#16a36a"></i><span>Freight</span><b id="legend-freight">0</b></button>
+      <button type="button" class="twin-filter active" data-type="freight" onclick="toggleMapFilter('freight')"><svg class="train-type-icon" style="--legend:#50d79e" aria-hidden="true" focusable="false"><use href="#plotter-icon-freight"></use></svg><span>Freight</span><b id="legend-freight">0</b></button>
       <button type="button" class="twin-filter active" data-type="special" onclick="toggleMapFilter('special')"><i style="--legend:#7b8580"></i><span>Special</span><b id="legend-special">0</b></button>
     </div>
 
@@ -878,18 +897,18 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="data/berth-locations.js"></script>
 <script src="data/uk-boundary.js?v=20260912-coast2"></script>
-<script src="data/berth-quality.js?v=20260912-coast2"></script>
+<script src="data/berth-quality.js?v=20261128-smart1"></script>
 <script src="assets/rail-position.js?v=20260912-coast2"></script>
 <script>
 'use strict';
 
 // ── Train type config ────────────────────────────────────────────────────────
 const TYPES = {
-  express:   { label: 'Express Passenger',    color: '#0f52ba', bg: '#eaf1fd', chars: '1'    },
-  passenger: { label: 'Stopping Passenger',   color: '#0891b2', bg: '#ecfeff', chars: '2'    },
+  express:   { label: 'Express Passenger',    color: '#0f52ba', bg: '#eaf1fd', chars: '1', icon: 'passenger' },
+  passenger: { label: 'Stopping Passenger',   color: '#0891b2', bg: '#ecfeff', chars: '2', icon: 'passenger' },
   ecs:       { label: 'Empty Coaching Stock', color: '#7c3aed', bg: '#f5f3ff', chars: '5'    },
   loco:      { label: 'Light Loco',           color: '#d97706', bg: '#fffbeb', chars: '0'    },
-  freight:   { label: 'Freight',              color: '#059669', bg: '#f0fdf4', chars: '34678' },
+  freight:   { label: 'Freight',              color: '#059669', bg: '#f0fdf4', chars: '34678', icon: 'freight' },
   special:   { label: 'Special',              color: '#6b7280', bg: '#f9fafb', chars: '9'    },
 };
 const TYPE_KEYS = Object.keys(TYPES);
@@ -1170,6 +1189,7 @@ const plotterParams = new URLSearchParams(location.search);
 const linkedHeadcode = (plotterParams.get('train') || '').trim().toUpperCase();
 let pendingLinkedTrain = /^[A-Z0-9]{4}$/.test(linkedHeadcode);
 let selectedHc   = null;
+let linkedReportingMarker = null;
 let ws           = null;
 let reconnTimer  = null;
 let reconnDelay  = 2000;
@@ -1184,6 +1204,10 @@ const trainTrajectories = new Map(); // headcode -> every distinct berth state o
 const trajectoryLines = new Map();   // headcode -> L.Polyline
 
 // ── Marker factory ───────────────────────────────────────────────────────────
+function trainTypeIcon(cfg) {
+  return cfg.icon ? `<svg class="train-type-icon" aria-hidden="true" focusable="false"><use href="#plotter-icon-${cfg.icon}"></use></svg>` : '';
+}
+
 function makeIcon(hc, type, delay, delayStatus) {
   const cfg = TYPES[type] || TYPES.special;
   let badge = '';
@@ -1194,10 +1218,10 @@ function makeIcon(hc, type, delay, delayStatus) {
     badge = `<span class="delay-badge ${cls}">${text}</span>`;
   }
   return L.divIcon({
-    html: `<div class="train-pill" style="background:${cfg.color};color:#fff">${hc}${badge}</div>`,
+    html: `<div class="train-pill" style="background:${cfg.color};color:#fff">${trainTypeIcon(cfg)}${hc}${badge}</div>`,
     className: 'train-marker',
     iconSize:   null,
-    iconAnchor: [20, 9],
+    iconAnchor: [cfg.icon ? 27 : 20, 9],
   });
 }
 
@@ -1218,6 +1242,7 @@ function setSelectedTrainMarker(hc) {
   const previous = selectedHc;
   selectedHc = hc;
   if (previous && previous !== hc) {
+    if (previous === linkedHeadcode) setLinkedReportingMarker(null);
     const marker = trainMk.get(previous);
     const train = trainData[previous];
     marker?.getElement()?.classList.remove('train-marker-selected');
@@ -1232,7 +1257,7 @@ function setSelectedTrainMarker(hc) {
     marker.getElement()?.classList.add('train-marker-selected');
     marker.getElement()?.setAttribute('aria-label', 'Selected train ' + hc);
   }
-  map.getContainer().classList.toggle('has-highlighted-train', Boolean(marker));
+  map.getContainer().classList.toggle('has-highlighted-train', Boolean(marker || linkedReportingMarker));
 }
 
 // ── State update from WebSocket ──────────────────────────────────────────────
@@ -1288,7 +1313,7 @@ function applyState(incomingTrains) {
 
   trainData = newTrains;
   lastUpdate = new Date();
-  if (pendingLinkedTrain) focusLinkedTrain(corrected);
+  if (pendingLinkedTrain || (selectedHc && selectedHc === linkedHeadcode)) focusLinkedTrain(corrected);
   else if (selectedHc) {
     const selected = corrected[selectedHc];
     if (selected) selectTrain(selectedHc, selected);
@@ -1772,6 +1797,7 @@ function selectTrain(hc, t) {
   setSelectedTrainMarker(hc);
   const cfg = TYPES[t.type] || TYPES.special;
   const mapped = trainMk.has(hc);
+  const approximate = hc === linkedHeadcode && Boolean(linkedReportingMarker);
   const trajectory = trainTrajectories.get(hc) || [];
   highlightTrajectory(hc);
   const time = t.ts ? new Date(t.ts).toLocaleTimeString('en-GB') : '—';
@@ -1784,8 +1810,10 @@ function selectTrain(hc, t) {
   const body = document.getElementById('detailBody');
   body.innerHTML = `
     <div class="detail-hc" style="color:${cfg.color}">${hc}</div>
-    <div class="detail-type-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}</div>
-    ${mapped ? '' : '<p class="detail-map-status">Waiting for a mapped berth to highlight this train.</p>'}
+    <div class="detail-type-badge" style="background:${cfg.bg};color:${cfg.color}">${trainTypeIcon(cfg)}${cfg.label}</div>
+    ${mapped ? '' : `<p class="detail-map-status">${approximate
+      ? 'The marker shows the reporting location. The exact berth position is unavailable.'
+      : 'Waiting for a mapped berth to highlight this train.'}</p>`}
     <div class="observed-speed ${speed ? '' : 'unavailable'}">
       <span>Last observed segment speed</span>
       <strong>${speed ? `${speed.mph}<small>mph</small>` : '-'}</strong>
@@ -1811,14 +1839,14 @@ function selectTrain(hc, t) {
     ${trajectory.length ? `<button class="detail-locate-btn secondary" onclick="fitTrajectory('${hc}')">
       Show complete observed path
     </button>` : ''}
-    ${mapped ? `<button class="detail-locate-btn" onclick="flyTo('${hc}')">
-      &#8982; Centre map on this train
+    ${mapped || approximate ? `<button class="detail-locate-btn" onclick="flyTo('${hc}')">
+      &#8982; ${approximate ? 'Centre on reporting location' : 'Centre map on this train'}
     </button>` : ''}
   `;
 }
 
 function closeTrainInspector(keepPending = false) {
-  if (!keepPending && pendingLinkedTrain && selectedHc === linkedHeadcode) {
+  if (!keepPending && selectedHc === linkedHeadcode) {
     pendingLinkedTrain = false;
     setPlotterTargetStatus('');
   }
@@ -1842,7 +1870,7 @@ function fitTrajectory(hc) {
 }
 
 function flyTo(hc) {
-  const mk = trainMk.get(hc);
+  const mk = trainMk.get(hc) || (hc === linkedHeadcode ? linkedReportingMarker : null);
   if (!mk) return;
   map.flyTo(mk.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
 }
@@ -1854,21 +1882,56 @@ function setPlotterTargetStatus(message) {
   status.textContent = message;
 }
 
+function setLinkedReportingMarker(place, type) {
+  if (!place) {
+    if (linkedReportingMarker) {
+      linkedReportingMarker.remove();
+      linkedReportingMarker = null;
+      document.getElementById('mapWait').classList.toggle('hidden', firstData);
+    }
+    return false;
+  }
+
+  const point = L.latLng(place.lat, place.lon);
+  if (linkedReportingMarker?.getLatLng().equals(point)) return false;
+  if (linkedReportingMarker) {
+    linkedReportingMarker.setLatLng(point);
+  } else {
+    linkedReportingMarker = L.marker(point, {
+      icon: makeIcon(linkedHeadcode, type), zIndexOffset: 10000,
+      interactive: false, keyboard: false,
+    }).addTo(map);
+    linkedReportingMarker.getElement().classList.add('train-marker-selected', 'train-marker-approximate');
+  }
+  document.getElementById('mapWait').classList.add('hidden');
+  return true;
+}
+
 function focusLinkedTrain(trains) {
   const train = trains[linkedHeadcode];
   if (!train) {
+    if (!pendingLinkedTrain) {
+      closeTrainInspector();
+      return;
+    }
     setPlotterTargetStatus(`Train ${linkedHeadcode} is not in the current feed. Waiting for a new observation.`);
     if (selectedHc === linkedHeadcode) closeTrainInspector(true);
     return;
   }
+  const wasWaiting = pendingLinkedTrain;
+  const mapped = trainMk.has(linkedHeadcode);
+  const reportingLocation = window.BERTH_QUALITY?.reportingLocations?.[train.td + ':' + train.berth];
+  const approximate = !mapped && reportingLocation && pointInUkBoundary(reportingLocation.lat, reportingLocation.lon);
+  const reportingLocationChanged = setLinkedReportingMarker(approximate ? reportingLocation : null, train.type);
   selectTrain(linkedHeadcode, train);
-  if (!trainMk.has(linkedHeadcode)) {
-    setPlotterTargetStatus(`The current berth for ${linkedHeadcode} has no checked map position.`);
-    return;
+  pendingLinkedTrain = !mapped;
+  setPlotterTargetStatus(mapped ? '' : approximate
+    ? `${linkedHeadcode} near ${reportingLocation.name} · Approximate reporting location`
+    : `The current berth for ${linkedHeadcode} has no checked map position.`);
+  if ((mapped && wasWaiting) || reportingLocationChanged) {
+    map.invalidateSize({ pan: false });
+    flyTo(linkedHeadcode);
   }
-  pendingLinkedTrain = false;
-  setPlotterTargetStatus('');
-  flyTo(linkedHeadcode);
 }
 
 function focusReportedLocation() {

@@ -25,7 +25,31 @@ for(const [key,locs]of groups){const loc=locs[0],o=overrides[loc.tip],p=candidat
  if(r.status!=='unavailable'&&!insideBoundary(r.lat,r.lon,ctx.window.UK_OPERATIONAL_MASK))r={status:'unavailable',reason:'Outside UK coastal validation area'};
  r.name=loc.n;positions[key]=r;summary[r.status]=(summary[r.status]||0)+1;
 }
-const data={version:1,maxAutomaticOffsetMetres:250,summary,positions};
+// SMART identifies reporting points. Use only missing berths whose incoming
+// steps agree on the location and share a single checked coordinate.
+const incoming = new Map();
+for (const step of read('SMART.json').BERTHDATA) {
+  if (!/^[A-Z0-9]{2}$/.test(step.TD) || !/^[A-Z0-9]{4}$/.test(step.TOBERTH)) continue;
+  const key = step.TD + ':' + step.TOBERTH;
+  if (positions[key]) continue;
+  if (!incoming.has(key)) incoming.set(key, []);
+  incoming.get(key).push(step);
+}
+const reportingLocations = {};
+for (const [key, steps] of incoming) {
+  const stanox = steps[0].STANOX;
+  if (!/^\d{5}$/.test(stanox) || stanox === '00000' || steps.some(step => step.STANOX !== stanox)) continue;
+  const anchors = steps.map(step => {
+    const from = step.TD + ':' + step.FROMBERTH;
+    const position = positions[from];
+    return position && position.status !== 'unavailable' &&
+      groups.get(from)?.every(location => location.sx === stanox) ? position : null;
+  });
+  const first = anchors[0];
+  if (!first || anchors.some(anchor => !anchor || anchor.lat !== first.lat || anchor.lon !== first.lon)) continue;
+  reportingLocations[key] = { lat: first.lat, lon: first.lon, name: first.name };
+}
+const data={version:1,maxAutomaticOffsetMetres:250,summary,positions,reportingLocations};
 fs.writeFileSync(path.join(root,'data/berth-quality.js'),'window.BERTH_QUALITY='+JSON.stringify(data)+';\n');
 fs.writeFileSync(path.join(root,'data/location-audit.json'),JSON.stringify({summary,unavailable:Object.entries(positions).filter(([,p])=>p.status==='unavailable').map(([berth,p])=>({berth,...p}))},null,2)+'\n');
 console.log(summary);
