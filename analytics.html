@@ -68,7 +68,7 @@
     .hdr-link:hover { color: var(--text); border-color: rgba(255,255,255,.2); }
     .hdr-link-upcoming, .hdr-link-upcoming:hover { white-space: normal; color: var(--text-2); border-color: var(--border); }
     .hdr-link.active { color: var(--signal); border-color: var(--signal); background: rgba(217,255,67,.06); }
-    @media (max-width: 700px) {
+    @media (max-width: 820px) {
       .hdr { flex-wrap: wrap; }
       .hdr-nav { width: 100%; margin-left: 0; }
     }
@@ -91,6 +91,11 @@
     .icon-control:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
     .icon-control[aria-pressed="true"] { border-color: var(--signal); color: var(--signal); }
     .icon-control[hidden], .control-tooltip[hidden] { display: none; }
+    @media (pointer: coarse) {
+      .icon-control { width: 44px; height: 44px; }
+      a.hdr-link { display: inline-flex; align-items: center; min-height: 44px; }
+      .hdr-nav { align-items: center; }
+    }
     .control-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .control-tooltip {
       position: fixed; z-index: 30; max-width: min(19rem, calc(100vw - 16px)); padding: 7px 10px;
@@ -182,7 +187,7 @@
       overflow: hidden;
     }
     .panel[hidden], .dashboard-details[hidden] { display: none; }
-    .delays-panel { border-top: 2px solid var(--signal); }
+    .delays-panel { border-top: 2px solid var(--signal); container: delayed-services / inline-size; }
     .delays-panel .panel-head { flex-wrap: wrap; gap: 10px 16px; }
     .delays-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
     .delays-heading h2 { font-size: clamp(1.25rem, 2vw, 1.55rem); line-height: 1.15; letter-spacing: -.03em; }
@@ -206,11 +211,25 @@
     .delay-value.severe { color: #ff7979; }
     .delay-detail { display: block; margin-top: 3px; color: var(--text-2); font-size: .8125rem; font-weight: 400; }
     .delay-age { white-space: nowrap; }
+    .delay-timing span + span::before { content: ' · '; }
     .delay-route { min-width: 10rem; }
     .delay-route-line { display: flex; align-items: baseline; gap: 6px; }
     .delay-route-line + .delay-route-line { margin-top: 3px; }
     .delay-route-mark { flex: 0 0 1em; color: var(--text-2); text-align: center; }
     .delay-route-unavailable { color: var(--text-2); }
+    @container delayed-services (max-width: 55rem) {
+      .delays-panel .delay-table { min-width: 40rem; table-layout: fixed; }
+      .delays-panel thead th:first-child { width: 13%; }
+      .delays-panel thead th:nth-child(2), .delays-panel thead th:nth-child(3) { width: 17%; }
+      .delays-panel thead th:nth-child(4) { width: 23%; }
+      .delays-panel thead th:nth-child(5) { width: 13%; }
+      .delays-panel .delay-table :is(th, td) { padding-inline: 9px; overflow-wrap: anywhere; }
+      .delays-panel .delay-value { font-size: .875rem; white-space: normal; }
+      .delays-panel .delay-age .delay-detail { white-space: normal; }
+      .delays-panel .delay-timing { font-size: .75rem; }
+      .delays-panel .delay-timing span { display: block; white-space: nowrap; }
+      .delays-panel .delay-timing span + span::before { content: none; }
+    }
     .context-title { font-size: 1.2rem; font-weight: 650; color: var(--text); }
     .context-note { margin-block: 0 10px; color: var(--text-2); font-size: .875rem; line-height: 1.5; }
     .comparison-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
@@ -279,15 +298,20 @@
     .control-areas { padding-top: 12px; border-top: 1px solid var(--border); }
     .detail-grid h3 { margin-bottom: 10px; font-size: 1rem; }
     .detail-grid .trend-wrap h3 { margin-bottom: 0; }
+    @media (max-width: 820px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .condition-line { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+      .condition-status { grid-row: 2; grid-column: 1 / -1; }
+    }
     @media (max-width: 760px) {
       .detail-grid { grid-template-columns: minmax(0, 1fr); }
       .delay-table th, .delay-table td { padding-inline: 12px; }
-      .condition-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     }
     @media (max-width: 520px) {
       .comparison-cards { grid-template-columns: minmax(0, 1fr); }
       .comparison-card + .comparison-card { border-inline-start: 0; border-top: 1px solid var(--border); padding: 12px 0 0; }
-      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .condition-line { grid-template-columns: minmax(0, 1fr); }
+      .condition-status { grid-row: auto; }
       .zone-bar-wrap { flex-wrap: wrap; }
       .zone-bar { flex-basis: calc(100% - 5rem); }
     }
@@ -318,7 +342,9 @@
       .wallboard .insight-layout > * { flex-shrink: 0; }
       .wallboard .conditions-panel { order: -1; }
       .wallboard .condition-line { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .wallboard .comparison-cards { column-gap: 12px; }
       .wallboard .comparison-card { grid-template-columns: minmax(0, 1fr); }
+      .wallboard .comparison-card + .comparison-card { padding-inline-start: 12px; }
       .wallboard .comparison-card dl { display: flex; align-items: baseline; gap: 6px; border: 0; padding: 0; }
       .wallboard .region-table { min-width: 36rem; }
     }
@@ -1369,7 +1395,7 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
     const timing = [
       Number.isFinite(train.planned) && train.planned > 0 ? 'Planned ' + formatTime(train.planned) : '',
       Number.isFinite(train.actual) && train.actual > 0 ? 'Actual ' + formatTime(train.actual) : '',
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).map(label => '<span>' + label + '</span>').join('');
     const event = [train.eventType, train.platform ? 'Platform ' + train.platform : ''].filter(Boolean).join(' · ');
     return '<tr data-headcode="' + esc(headcode) + '"><th scope="row">' +
       plotterLink({ train: headcode }, headcode, 'Show this train in Live Train Plotter', 'delay-headcode') +
@@ -1380,7 +1406,7 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
       '</td><td class="delay-route">' + route +
       '</td><td>' + esc(typeLabel) + (event ? '<span class="delay-detail">' + esc(event) + '</span>' : '') +
       '</td><td class="delay-age">' + reportTime +
-      (timing ? '<span class="delay-detail">' + timing + '</span>' : '') + '</td></tr>';
+      (timing ? '<span class="delay-detail delay-timing">' + timing + '</span>' : '') + '</td></tr>';
   }).join('');
   if (focusedRow) {
     const row = Array.from(list.rows).find(row => row.dataset.headcode === focusedRow);
