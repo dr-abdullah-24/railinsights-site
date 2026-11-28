@@ -238,9 +238,19 @@
     .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
     .context-list:empty { margin: 0; }
     .weather-readings { margin-block: 10px; }
-    .weather-readings summary { color: var(--text); font-size: .875rem; cursor: pointer; }
+    .weather-readings summary { padding: 6px 0; color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
     .weather-readings summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-    .weather-readings .context-list { max-height: 15rem; overflow: auto; }
+    .weather-scroll { max-height: 16rem; overflow: auto; border-block: 1px solid var(--border); }
+    .weather-table { width: 100%; border-spacing: 0; font-size: .8125rem; }
+    .weather-table :is(th, td) { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    .weather-table thead th { position: sticky; top: 0; background: var(--panel-2); color: var(--text-2); font-weight: 600; }
+    .weather-table th:first-child { text-align: left; overflow-wrap: anywhere; }
+    .weather-table tbody th { font-weight: 600; }
+    .weather-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .weather-table tbody tr:last-child > * { border-bottom: 0; }
+    .weather-unit, .weather-table td small { display: block; color: var(--text-2); font-size: .6875rem; white-space: nowrap; }
+    .weather-flag { display: block; margin-top: 2px; color: var(--amber); font-size: .6875rem; }
+    .weather-model-time { margin-top: 6px; color: var(--text-2); font-size: .75rem; }
     .dashboard-details summary { gap: 12px; list-style: none; cursor: pointer; }
     .dashboard-details summary::-webkit-details-marker { display: none; }
     .dashboard-details summary:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
@@ -504,10 +514,20 @@
     <div class="panel-body">
       <p class="context-note">Open-Meteo samples one point per rail region.</p>
       <p class="context-note" id="weatherStatus" role="status">Fetching weather…</p>
-      <ul class="context-list" id="weatherList"></ul>
       <details class="weather-readings" id="weatherReadings" hidden>
-        <summary id="weatherReadingsLabel">Regional readings</summary>
-        <ul class="context-list" id="weatherReadingsList"></ul>
+        <summary>Weather by region</summary>
+        <div class="weather-scroll" role="region" aria-label="Regional weather readings" tabindex="0">
+          <table class="weather-table" aria-label="Weather by region" aria-describedby="weatherModelTime">
+            <thead><tr>
+              <th scope="col">Region</th>
+              <th scope="col">Temp <span class="weather-unit">°C</span></th>
+              <th scope="col">Gusts <span class="weather-unit">mph</span></th>
+              <th scope="col">Precip. <span class="weather-unit" id="weatherPrecipUnit">mm</span></th>
+            </tr></thead>
+            <tbody id="weatherRows"></tbody>
+          </table>
+        </div>
+        <p class="weather-model-time" id="weatherModelTime"></p>
       </details>
       <a class="context-link" href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Official Met Office warnings</a>
     </div>
@@ -1333,7 +1353,6 @@ function renderWeather() {
     .sort((a, b) => Number(b.weather.alerts.length > 0) - Number(a.weather.alerts.length > 0)
       || a.zone.name.localeCompare(b.zone.name));
   const flagged = available.filter(entry => entry.weather.alerts.length);
-  const otherReadings = selected ? [] : available.filter(entry => !entry.weather.alerts.length);
   const missing = scope.length - available.length;
   let status;
   if (!available.length) {
@@ -1353,24 +1372,30 @@ function renderWeather() {
     if (missing) status += ' Weather unavailable for ' + missing + ' of ' + scope.length + ' regions.';
     if (weatherState === 'error') status += ' Showing recent model data from before the last failed update.';
   }
-  const statusElement = document.getElementById('weatherStatus');
-  if (statusElement.textContent !== status) statusElement.textContent = status;
-  document.getElementById('weatherList').innerHTML = (selected ? available : flagged).map(weatherRow).join('');
-  document.getElementById('weatherReadings').hidden = !otherReadings.length;
-  set('weatherReadingsLabel', (flagged.length ? 'Other regional readings' : 'Regional readings') + ' (' + otherReadings.length + ')');
-  document.getElementById('weatherReadingsList').innerHTML = otherReadings.map(weatherRow).join('');
+  set('weatherStatus', status);
+  const readings = document.getElementById('weatherReadings');
+  readings.hidden = !available.length;
+  const priority = Boolean(available.length && (selected || flagged.length));
+  if (priority && readings.dataset.priority !== 'true') readings.open = true;
+  readings.dataset.priority = String(priority);
+  if (!available.length) return;
+
+  const interval = available[0].weather.interval;
+  const commonInterval = available.every(({ weather }) => weather.interval === interval);
+  set('weatherPrecipUnit', commonInterval ? `mm / ${interval / 60} min` : 'mm');
+  document.getElementById('weatherRows').innerHTML = available.map(entry => weatherRow(entry, commonInterval)).join('');
+  const times = available.map(({ weather }) => weather.at);
+  const start = formatTime(Math.min(...times)).slice(0, 5);
+  const end = formatTime(Math.max(...times)).slice(0, 5);
+  set('weatherModelTime', `Model time ${start === end ? start : start + '–' + end} UK`);
 }
 
-function weatherRow({ zone, weather }) {
-  const readings = [
-    Math.round(weather.temperature) + '°C',
-    'gusts ' + Math.round(weather.gusts) + ' mph',
-    weather.precipitation.toFixed(1) + ' mm in ' + weather.interval / 60 + ' min',
-    'model time ' + formatTime(weather.at) + ' UK',
-  ].join(' · ');
-  return '<li><strong>' + esc(zone.name) + '</strong>' +
-    (weather.alerts.length ? '<small>' + esc(weather.alerts.join(' · ')) + '</small>' : '') +
-    '<small>' + esc(readings) + '</small></li>';
+function weatherRow({ zone, weather }, commonInterval) {
+  const flags = weather.alerts.length ? `<small class="weather-flag">${esc(weather.alerts.join(' · '))}</small>` : '';
+  const interval = commonInterval ? '' : `<small>in ${weather.interval / 60} min</small>`;
+  return `<tr><th scope="row">${esc(zone.name)}${flags}</th>
+    <td>${Math.round(weather.temperature)}</td><td>${Math.round(weather.gusts)}</td>
+    <td>${weather.precipitation.toFixed(1)}${interval}</td></tr>`;
 }
 
 const INCIDENTS_URL = new URL('/rail-incidents', WS_URL.replace(/^ws/, 'http'));
