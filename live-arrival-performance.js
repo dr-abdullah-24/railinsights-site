@@ -9,13 +9,17 @@ function locationCode(value) {
 
 function createLiveArrivalPerformance() {
   const stops = new Map();
+  let firstMovementReceivedAt = null;
 
   function record(header, body, type, origin, now = Date.now()) {
+    const actual = Number(body.actual_timestamp);
+    const recentTiming = Number.isSafeInteger(actual) && actual > now - WINDOW_MS && actual <= now + MINUTE_MS;
+    if (recentTiming && firstMovementReceivedAt === null) firstMovementReceivedAt = now;
+
     const passenger = type === 'express' || type === 'passenger';
     if (!passenger && type !== 'freight') return;
 
     const booked = Number(body.planned_timestamp);
-    const actual = Number(body.actual_timestamp);
     const comparison = passenger ? Number(body.gbtt_timestamp) : booked;
     const stanox = locationCode(body.loc_stanox);
     if (!/^\d{5}$/.test(stanox) || stanox === '00000' || !Number.isSafeInteger(booked) || booked <= 0) return;
@@ -32,7 +36,7 @@ function createLiveArrivalPerformance() {
     const previous = stops.get(key);
     if (previous && queuedAt <= previous.queuedAt) return;
 
-    const validTiming = Number.isSafeInteger(actual) && actual > now - WINDOW_MS && actual <= now + MINUTE_MS &&
+    const validTiming = recentTiming &&
       Number.isSafeInteger(comparison) && comparison > 0 && comparison <= 8.64e15;
     const onRoute = body.offroute_ind === false || body.offroute_ind === 'false';
     if (!validTiming || !onRoute) {
@@ -62,7 +66,9 @@ function createLiveArrivalPerformance() {
         if (stop.lateness <= 15 * MINUTE_MS) freight.within15++;
       }
     }
-    return { passenger, freight };
+    const observedMs = firstMovementReceivedAt === null ? null : Math.min(WINDOW_MS, Math.max(0, now - firstMovementReceivedAt));
+    const observedMinutes = observedMs === null ? null : Math.floor(observedMs / MINUTE_MS);
+    return { passenger, freight, observedMinutes };
   }
 
   return { record, snapshot, prune };

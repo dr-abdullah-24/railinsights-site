@@ -557,7 +557,7 @@
   <section class="panel arrival-performance" id="live-arrivals" aria-labelledby="arrival-heading">
     <div class="panel-head">
       <h2 class="context-title" id="arrival-heading">Live performance measures</h2>
-      <p>Network-wide · Last 30 minutes</p>
+      <p id="arrivalWindow">Network-wide · Last 30 minutes</p>
     </div>
     <div class="panel-body">
       <p class="context-note" id="arrivalStatus" role="status">Waiting for live TRUST arrival data.</p>
@@ -1247,10 +1247,17 @@ function formatPercentage(count, total) {
 function renderLiveArrivals(current) {
   const grid = document.getElementById('arrivalGrid');
   const status = document.getElementById('arrivalStatus');
-  grid.hidden = !current || !arrivalPerformance;
+  const minutes = arrivalPerformance?.observedMinutes;
+  const collecting = current && Number.isInteger(minutes) && minutes < 30;
+  set('arrivalWindow', collecting
+    ? 'Network-wide · Collecting first 30 min (' + minutes + ' min elapsed)'
+    : 'Network-wide · Last 30 minutes');
+  grid.hidden = !current || !arrivalPerformance || minutes === null;
   status.hidden = !grid.hidden;
   if (grid.hidden) {
-    set('arrivalStatus', current ? 'Arrival measures are unavailable from this feed.' : 'Waiting for current TRUST arrival data.');
+    set('arrivalStatus', current && !arrivalPerformance
+      ? 'Arrival measures are unavailable from this feed.'
+      : 'Waiting for current TRUST movement reports.');
     return;
   }
   const { passenger, freight } = arrivalPerformance;
@@ -1261,7 +1268,7 @@ function renderLiveArrivals(current) {
   set('passengerArrivalUnder3', formatPercentage(passenger.under3, passenger.total));
   set('freightArrivalSamples', freight.total
     ? freight.within15 + ' of ' + freight.total + (freight.total === 1 ? ' arrival' : ' arrivals') + ' within 15 min'
-    : 'No qualifying freight arrivals reported');
+    : '0 freight arrivals at the planned destination in this sample');
   set('freightArrivalWithin15', formatPercentage(freight.within15, freight.total));
 }
 
