@@ -347,7 +347,20 @@
     .metrics-method ul { margin: 8px 0 8px 19px; max-width: 76ch; }
     .metrics-method li + li { margin-top: 4px; }
     .metrics-method a { margin-inline-end: 10px; }
-    .wallboard .metrics-method { display: none; }
+    .published-performance { margin-block-start: 18px; scroll-margin-top: 12px; }
+    .published-performance .panel-head { flex-wrap: wrap; gap: 4px 12px; }
+    .published-performance .panel-head p { color: var(--text-2); font-size: .8125rem; }
+    .published-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 18px 24px; }
+    .published-grid h3 { font-size: 1rem; }
+    .published-grid .context-note { margin-block: 5px 10px; }
+    .published-grid .published-table { min-width: 15rem; }
+    .published-table th, .published-table td { padding: 8px 10px; }
+    .published-table td { font-variant-numeric: tabular-nums; }
+    .published-grid .context-link { display: inline-block; margin: 8px 10px 0 0; }
+    @media (max-width: 820px) {
+      .published-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .wallboard .metrics-method, .wallboard .published-performance, .wallboard .published-jump { display: none; }
     #distChart { display: grid; gap: 10px; }
     .dist-label, .dist-count { color: var(--text-2); font: 500 .8125rem var(--mono); }
     .dist-count { color: var(--text); text-align: right; }
@@ -401,7 +414,9 @@
   <section class="overview" aria-labelledby="dashboard-heading">
     <div>
       <h1 id="dashboard-heading">Live Service Performance</h1>
-      <p>Network Rail train movements and timing reports.</p>
+      <p>Network Rail train movements and timing reports.
+        <a class="context-link published-jump" href="#published-performance">Published industry figures</a>
+      </p>
     </div>
     <div class="overview-tools">
       <span class="feed-pill icon-control" id="feedPill" data-state="connecting" role="img" tabindex="0"
@@ -478,7 +493,7 @@
   <ul>
     <li>One row per observed headcode. The snapshot uses TD or TRUST observations from the last 30 minutes and excludes trains marked cancelled or terminated.</li>
     <li>Lateness is actual minus planned time at the latest TRUST movement. Timing coverage is the share of tracked headcodes whose latest report gives a recent pair of times on the planned route. The delayed list starts at one minute late.</li>
-    <li>Passenger and freight groups follow the feed’s headcode classes. The percentages apply dashboard thresholds to the latest movements. ORR publishes separate measures for recorded passenger stops and commercial freight destination outcomes and attribution.</li>
+    <li>Passenger and freight groups follow the feed’s headcode classes. Live timing percentages apply dashboard thresholds to the latest movements.</li>
     <li>Regional figures use the latest TD area reported within the same window. Unassigned trains count in the overall figures. Cancellation messages cover all areas since the feed bridge started and may include repeated messages about the same service.</li>
   </ul>
   <a class="context-link" href="https://www.networkrail.co.uk/wp-content/uploads/2021/04/Catalogue-of-Railway-Code-Systems.pdf#page=13">Network Rail TRUST</a>
@@ -527,7 +542,7 @@
 
   <div class="insight-layout">
   <section class="panel comparison-panel" data-current-snapshot hidden aria-labelledby="comparison-heading">
-    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Service timing</h2></div>
+    <div class="panel-head"><h2 class="context-title" id="comparison-heading">Live service timing</h2></div>
     <div class="panel-body">
       <div class="comparison-cards" id="serviceComparison"></div>
     </div>
@@ -569,7 +584,7 @@
   </section>
 
   <section class="panel regions-panel" data-current-snapshot hidden aria-labelledby="regions-heading">
-    <div class="panel-head"><h2 class="context-title" id="regions-heading">Regional performance</h2></div>
+    <div class="panel-head"><h2 class="context-title" id="regions-heading">Live regional performance</h2></div>
     <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
       <table class="delay-table region-table">
         <thead><tr>
@@ -614,6 +629,42 @@
     </div>
   </details>
 </div>
+<section class="panel published-performance" id="published-performance" aria-labelledby="published-heading">
+  <div class="panel-head">
+    <h2 class="context-title" id="published-heading">Published industry performance</h2>
+    <p>Office of Rail and Road · Four-week reporting periods</p>
+  </div>
+  <div class="panel-body published-grid">
+    <section aria-labelledby="published-passenger-heading">
+      <h3 id="published-passenger-heading">Passenger · Great Britain</h3>
+      <p class="context-note" id="publishedPassengerPeriod" role="status">Loading published passenger figures…</p>
+      <div class="table-wrap" role="region" aria-label="Published passenger performance" tabindex="0">
+        <table class="delay-table published-table">
+          <thead><tr><th scope="col">Measure</th><th scope="col">Rate</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">On Time (under 1 min late)</th><td id="publishedOnTime">—</td></tr>
+            <tr><th scope="row">Time to 3 (under 3 min late)</th><td id="publishedTimeTo3">—</td></tr>
+            <tr><th scope="row">Weighted cancellations</th><td id="publishedPassengerCancellations">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="context-note">Punctuality is measured at recorded station stops. The cancellation rate counts a full cancellation as one and a part cancellation as half.</p>
+      <a class="context-link" href="https://dataportal.orr.gov.uk/statistics/performance/passenger-rail-performance/">ORR passenger tables 3138 and 3124</a>
+    </section>
+    <section aria-labelledby="published-freight-heading">
+      <h3 id="published-freight-heading">Freight · Network Rail regions</h3>
+      <p class="context-note" id="publishedFreightPeriod" role="status">Loading published freight figures…</p>
+      <div class="table-wrap" role="region" aria-label="Published freight performance" tabindex="0">
+        <table class="delay-table published-table">
+          <thead><tr><th scope="col">Region</th><th scope="col">Cancellations</th><th scope="col">Cancellations and lateness (FCaL)</th></tr></thead>
+          <tbody id="publishedFreightRows"></tbody>
+        </table>
+      </div>
+      <p class="context-note">FCaL covers qualifying cancellations and destination arrivals at least 15 minutes late, subject to ORR’s delay attribution rules.</p>
+      <a class="context-link" href="https://dataportal.orr.gov.uk/statistics/usage/freight-rail-usage-and-performance/">ORR freight tables 1351 and 1361</a>
+    </section>
+  </div>
+</section>
 </main>
 
 <script>
@@ -1152,7 +1203,7 @@ function formatPercentage(count, total) {
 function renderComparison(scoped, regions, activeRegions) {
   const services = TIMING_SERVICES.filter(service => selectedService === 'all' || service.type === selectedService);
   set('comparison-heading', services.length === 1
-    ? services[0].name + ' timing' : 'Service timing');
+    ? 'Live ' + services[0].name.toLowerCase() + ' timing' : 'Live service timing');
   document.getElementById('serviceComparison').innerHTML = services.map(({ type, name, threshold }) => {
     const { within, timed, tracked } = scoped[type];
     return `<article class="comparison-card">
@@ -1430,6 +1481,29 @@ function weatherRow({ zone, weather }, commonInterval) {
 }
 
 const INCIDENTS_URL = new URL('/rail-incidents', WS_URL.replace(/^ws/, 'http'));
+const PUBLISHED_PERFORMANCE_URL = new URL('/published-performance', WS_URL.replace(/^ws/, 'http'));
+
+async function fetchPublishedPerformance() {
+  let passenger = null;
+  let freight = null;
+  try {
+    const response = await fetch(PUBLISHED_PERFORMANCE_URL, { signal: AbortSignal.timeout(12_000) });
+    if (!response.ok) throw new Error('Published performance unavailable');
+    ({ passenger, freight } = await response.json());
+  } catch {
+    // Source links remain usable when the bridge or the ORR API is unavailable.
+  }
+  const rate = value => Number.isFinite(value) ? value.toFixed(2) + '%' : '—';
+  const period = data => data ? data.period + (data.stale ? ' · Cached figures' : '') : 'Published figures unavailable.';
+  set('publishedPassengerPeriod', period(passenger));
+  set('publishedOnTime', rate(passenger?.onTime));
+  set('publishedTimeTo3', rate(passenger?.timeTo3));
+  set('publishedPassengerCancellations', rate(passenger?.cancellations));
+  set('publishedFreightPeriod', period(freight));
+  document.getElementById('publishedFreightRows').innerHTML = (freight?.regions ?? []).map(region =>
+    '<tr><th scope="row">' + esc(region.name) + '</th><td>' + rate(region.cancellations) +
+    '</td><td>' + rate(region.fcal) + '</td></tr>').join('');
+}
 const NATIONAL_RAIL_DISRUPTIONS = 'https://www.nationalrail.co.uk/disruptions/';
 
 function incidentField(node, name) {
@@ -1505,6 +1579,7 @@ async function fetchIncidents() {
 
 fetchWeather();
 fetchIncidents();
+fetchPublishedPerformance();
 setInterval(fetchWeather, 15 * 60_000);
 setInterval(renderWeather, 60_000);
 setInterval(fetchIncidents, 5 * 60_000);

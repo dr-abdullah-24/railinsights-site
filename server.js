@@ -25,6 +25,7 @@ const http       = require('http');
 const fs         = require('fs');
 const vm         = require('vm');
 const { gunzipSync } = require('node:zlib');
+const { getPublishedPerformance } = require('./orr-performance');
 
 // ── Berth lookup ─────────────────────────────────────────────────────────────
 const berthJs = fs.readFileSync('./data/berth-locations.js', 'utf8');
@@ -205,6 +206,15 @@ function getIncidentFeed() {
 const httpServer = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
+  if (req.method === 'GET' && req.url === '/published-performance') {
+    const report = await getPublishedPerformance();
+    res.writeHead(report.passenger || report.freight ? 200 : 503, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(report));
+    return;
+  }
   if (req.method === 'GET' && req.url === '/rail-incidents') {
     const { status, xml } = await getIncidentFeed();
     res.writeHead(status, {
