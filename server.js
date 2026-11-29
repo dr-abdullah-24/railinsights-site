@@ -214,6 +214,7 @@ const speedRestrictions = createSpeedRestrictionStore({
   cachePath: process.env.NETWORK_RAIL_TSR_CACHE_PATH,
   snapshotPath: process.env.NETWORK_RAIL_TSR_SNAPSHOT_PATH,
 });
+let restrictionFeedReady = false;
 
 const httpServer = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -224,7 +225,7 @@ const httpServer = http.createServer(async (req, res) => {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
     });
-    res.end(JSON.stringify(report));
+    res.end(JSON.stringify(report ?? { waitingForNotice: restrictionFeedReady }));
     return;
   }
   if (req.method === 'GET' && req.url === '/published-performance') {
@@ -354,9 +355,14 @@ function retryRestrictionConsumer() {
 }
 
 restrictionConsumer.on(restrictionConsumer.events.CRASH, ({ payload }) => {
+  restrictionFeedReady = false;
   console.error('[TSR] Consumer interrupted:', payload.error?.message);
   if (!payload.restart) retryRestrictionConsumer();
 });
+restrictionConsumer.on(restrictionConsumer.events.GROUP_JOIN, ({ payload }) => {
+  restrictionFeedReady = Boolean(payload.memberAssignment.TSR_ALL_ROUTE?.length);
+});
+restrictionConsumer.on(restrictionConsumer.events.DISCONNECT, () => { restrictionFeedReady = false; });
 
 async function startRestrictionConsumer() {
   try {

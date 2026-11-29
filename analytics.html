@@ -1611,8 +1611,12 @@ async function fetchSpeedRestrictions() {
   const status = document.getElementById('restrictionsStatus');
   const details = document.getElementById('restrictionDetails');
   const rows = document.getElementById('restrictionRows');
+  let unavailable = 'Weekly notice feed unavailable.';
   try {
     const response = await fetch(RESTRICTIONS_URL, { signal: AbortSignal.timeout(8000) });
+    if (response.status === 503 && (await response.json())?.waitingForNotice) {
+      unavailable = 'Connected · Waiting for a current weekly notice from Network Rail.';
+    }
     if (!response.ok) throw new Error('Speed restrictions unavailable');
     const { groups, omitted, restrictions } = await response.json();
     const count = restrictions.length;
@@ -1630,7 +1634,7 @@ async function fetchSpeedRestrictions() {
         esc(freight ?? '—') + '</td><td>' + esc(expiry) + '</td></tr>';
     }).join('');
   } catch {
-    set('restrictionsStatus', 'Current weekly notices unavailable.');
+    set('restrictionsStatus', unavailable);
     status.dataset.active = 'false';
     details.hidden = true;
     rows.replaceChildren();
@@ -1712,8 +1716,10 @@ function parseRailIncidents(xml, now = Date.now()) {
 
 async function fetchIncidents() {
   const list = document.getElementById('incidentsList');
+  let unavailable = 'The live incident feed is unavailable.';
   try {
     const response = await fetch(INCIDENTS_URL, { signal: AbortSignal.timeout(10_000) });
+    if (response.status === 503) unavailable = 'National Rail incident feed is not configured.';
     if (!response.ok) throw new Error('Incident feed unavailable');
     const incidents = parseRailIncidents(await response.text());
     list.innerHTML = incidents.slice(0, 8).map(incident => {
@@ -1728,7 +1734,7 @@ async function fetchIncidents() {
       : (count > 8 ? 'Showing 8 of ' : '') + count + (count === 1 ? ' active disruption.' : ' active disruptions.'));
   } catch {
     list.replaceChildren();
-    set('incidentsStatus', 'The live incident feed is unavailable.');
+    set('incidentsStatus', unavailable);
   }
 }
 
