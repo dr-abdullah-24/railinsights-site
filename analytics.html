@@ -1615,7 +1615,7 @@ async function fetchSpeedRestrictions() {
   try {
     const response = await fetch(RESTRICTIONS_URL, { signal: AbortSignal.timeout(8000) });
     if (response.status === 503 && (await response.json())?.waitingForNotice) {
-      unavailable = 'Connected · Waiting for a current weekly notice from Network Rail.';
+      unavailable = 'Waiting for a current weekly notice from Network Rail.';
     }
     if (!response.ok) throw new Error('Speed restrictions unavailable');
     const { groups, omitted, restrictions } = await response.json();
