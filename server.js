@@ -27,6 +27,7 @@ const vm         = require('vm');
 const { gunzipSync } = require('node:zlib');
 const { getPublishedPerformance } = require('./orr-performance');
 const { createLiveArrivalPerformance } = require('./live-arrival-performance');
+const { createSpeedRestrictionStore } = require('./speed-restrictions');
 
 // ── Berth lookup ─────────────────────────────────────────────────────────────
 const berthJs = fs.readFileSync('./data/berth-locations.js', 'utf8');
@@ -209,9 +210,23 @@ function getIncidentFeed() {
   return incidentFeedRequest;
 }
 
+const speedRestrictions = createSpeedRestrictionStore({
+  cachePath: process.env.NETWORK_RAIL_TSR_CACHE_PATH,
+  snapshotPath: process.env.NETWORK_RAIL_TSR_SNAPSHOT_PATH,
+});
+
 const httpServer = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET');
+  if (req.method === 'GET' && req.url === '/speed-restrictions') {
+    const report = await speedRestrictions.report();
+    res.writeHead(report ? 200 : 503, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify(report));
+    return;
+  }
   if (req.method === 'GET' && req.url === '/published-performance') {
     const report = await getPublishedPerformance();
     res.writeHead(report.passenger || report.freight ? 200 : 503, {
@@ -320,6 +335,58 @@ const consumer = kafka.consumer({
   readUncommitted: false
 });
 
+const restrictionConsumer = kafka.consumer({
+  groupId: process.env.NETWORK_RAIL_TSR_GROUP_ID || 'SC-e6dae970-6709-4eb7-89fa-89bb1c315df3',
+  allowAutoTopicCreation: false,
+  partitionAssigners: [RangeCompatAssigner, PartitionAssigners.roundRobin],
+  retry: { retries: 2 },
+});
+let restrictionRetry;
+let shuttingDown = false;
+
+function retryRestrictionConsumer() {
+  if (shuttingDown || restrictionRetry) return;
+  restrictionRetry = setTimeout(async () => {
+    restrictionRetry = undefined;
+    await restrictionConsumer.disconnect().catch(() => {});
+    if (!shuttingDown) startRestrictionConsumer();
+  }, 60_000);
+}
+
+restrictionConsumer.on(restrictionConsumer.events.CRASH, ({ payload }) => {
+  console.error('[TSR] Consumer interrupted:', payload.error?.message);
+  if (!payload.restart) retryRestrictionConsumer();
+});
+
+async function startRestrictionConsumer() {
+  try {
+    await restrictionConsumer.connect();
+    await restrictionConsumer.subscribe({ topic: 'TSR_ALL_ROUTE', fromBeginning: true });
+    await restrictionConsumer.run({
+      autoCommit: false,
+      async eachMessage({ message }) {
+        if (!message.value) return;
+        let snapshot;
+        try {
+          snapshot = JSON.parse(message.value.toString());
+        } catch {
+          console.warn('[TSR] Ignored an invalid notice message');
+          return;
+        }
+        try {
+          await speedRestrictions.record(snapshot);
+        } catch (error) {
+          console.warn('[TSR] Notice retained in memory; cache write failed:', error.code);
+        }
+      },
+    });
+  } catch (error) {
+    console.error('[TSR] Unable to subscribe:', error.message);
+    await restrictionConsumer.disconnect().catch(() => {});
+    retryRestrictionConsumer();
+  }
+}
+
 let msgCount = 0;
 
 // Periodic stats regardless of message flow — diagnoses a silent Kafka idle
@@ -396,14 +463,17 @@ async function startConsumer() {
   }
 }
 
+startRestrictionConsumer();
 startConsumer().catch(err => {
   console.error('[Kafka] Fatal error:', err.message);
   process.exit(1);
 });
 
 const shutdown = async () => {
+  shuttingDown = true;
+  clearTimeout(restrictionRetry);
   console.log('\n[Server] Shutting down gracefully...');
-  await consumer.disconnect().catch(() => {});
+  await Promise.allSettled([consumer.disconnect(), restrictionConsumer.disconnect()]);
   httpServer.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000);
 };

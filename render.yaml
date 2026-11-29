@@ -6,3 +6,6 @@ services:
     startCommand: node server.js
     # Optional National Rail Knowledgebase Incidents v5 subscription.
     # Set NATIONAL_RAIL_INCIDENTS_URL and NATIONAL_RAIL_INCIDENTS_API_KEY in the service environment.
+    # TSR_ALL_ROUTE runs in its own consumer group. Override it with NETWORK_RAIL_TSR_GROUP_ID if needed.
+    # Set NETWORK_RAIL_TSR_CACHE_PATH to a writable file path on a persistent disk to retain notices across restarts.
+    # An optional read-only NETWORK_RAIL_TSR_SNAPSHOT_PATH can seed a JSON array of TSRBatchMsgV1 messages.

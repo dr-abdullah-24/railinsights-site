@@ -263,6 +263,9 @@
     .condition-line { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 11rem; gap: 8px 16px; align-items: baseline; }
     .condition-line h3 { font-size: .9375rem; font-weight: 650; }
     .condition-status { color: var(--text-2); font-size: .875rem; line-height: 1.45; }
+    .condition-status[data-active="true"], .restriction-speed { color: var(--amber); font-weight: 650; }
+    .restriction-table { min-width: 32rem; }
+    .restriction-table tbody .weather-unit { white-space: normal; }
     .region-table tr[data-selected] { background: var(--panel-2); }
     .region-table td, .control-area-table td { font-variant-numeric: tabular-nums; }
     .region-table tbody :is(th, td) { padding-block: 10px; }
@@ -622,6 +625,29 @@
         <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail updates</a>
       </div>
       <ul class="context-list" id="incidentsList"></ul>
+    </section>
+
+    <section class="condition-row" aria-labelledby="restrictions-heading">
+      <div class="condition-line">
+        <h3 id="restrictions-heading">Temporary speed restrictions</h3>
+        <p class="condition-status" id="restrictionsStatus" role="status">Checking the weekly notice…</p>
+        <a class="context-link" href="https://www.networkrail.co.uk/who-we-are/transparency-and-ethics/transparency/open-data-feeds/">Network Rail data</a>
+      </div>
+      <details class="weather-readings" id="restrictionDetails" hidden>
+        <summary>View current restrictions</summary>
+        <div class="weather-scroll" role="region" aria-label="Current temporary speed restrictions" tabindex="0">
+          <table class="weather-table restriction-table" aria-labelledby="restrictions-heading">
+            <thead><tr>
+              <th scope="col">Location and line</th>
+              <th scope="col">Passenger <span class="weather-unit">mph</span></th>
+              <th scope="col">Freight <span class="weather-unit">mph</span></th>
+              <th scope="col">Scheduled end <span class="weather-unit">UK time</span></th>
+            </tr></thead>
+            <tbody id="restrictionRows"></tbody>
+          </table>
+        </div>
+        <p class="weather-model-time">Source is the Weekly Operating Notice. Emergency restrictions can be issued between notices.</p>
+      </details>
     </section>
 
     <section class="condition-row" aria-labelledby="weather-heading">
@@ -1579,6 +1605,37 @@ function weatherRow({ zone, weather }, commonInterval) {
 }
 
 const INCIDENTS_URL = new URL('/rail-incidents', WS_URL.replace(/^ws/, 'http'));
+const RESTRICTIONS_URL = new URL('/speed-restrictions', WS_URL.replace(/^ws/, 'http'));
+
+async function fetchSpeedRestrictions() {
+  const status = document.getElementById('restrictionsStatus');
+  const details = document.getElementById('restrictionDetails');
+  const rows = document.getElementById('restrictionRows');
+  try {
+    const response = await fetch(RESTRICTIONS_URL, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Speed restrictions unavailable');
+    const { groups, omitted, restrictions } = await response.json();
+    const count = restrictions.length;
+    const coverage = groups + (groups === 1 ? ' route group' : ' route groups');
+    const skipped = omitted ? ' · ' + omitted + (omitted === 1 ? ' unusable record' : ' unusable records') : '';
+    set('restrictionsStatus', count + ' scheduled now in weekly notices · ' + coverage + skipped);
+    status.dataset.active = String(count > 0);
+    details.hidden = count === 0;
+    rows.innerHTML = restrictions.map(({ group, from, to, line, route, passenger, freight, end }) => {
+      const location = from && to && from !== to ? from + ' → ' + to : from || to;
+      const context = [group, route, line].filter(Boolean).join(' · ');
+      const expiry = new Date(end).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'medium', timeStyle: 'short' });
+      return '<tr><th scope="row">' + esc(location) + '<small class="weather-unit">' + esc(context) +
+        '</small></th><td class="restriction-speed">' + esc(passenger ?? '—') + '</td><td class="restriction-speed">' +
+        esc(freight ?? '—') + '</td><td>' + esc(expiry) + '</td></tr>';
+    }).join('');
+  } catch {
+    set('restrictionsStatus', 'Current weekly notices unavailable.');
+    status.dataset.active = 'false';
+    details.hidden = true;
+    rows.replaceChildren();
+  }
+}
 const PUBLISHED_PERFORMANCE_URL = new URL('/published-performance', WS_URL.replace(/^ws/, 'http'));
 
 async function fetchPublishedPerformance() {
@@ -1677,10 +1734,12 @@ async function fetchIncidents() {
 
 fetchWeather();
 fetchIncidents();
+fetchSpeedRestrictions();
 fetchPublishedPerformance();
 setInterval(fetchWeather, 15 * 60_000);
 setInterval(renderWeather, 60_000);
 setInterval(fetchIncidents, 5 * 60_000);
+setInterval(fetchSpeedRestrictions, 60_000);
 
 // ── WebSocket ──────────────────────────────────────────────────────
 let ws;
