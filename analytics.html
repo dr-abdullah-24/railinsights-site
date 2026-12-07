@@ -271,11 +271,31 @@
     .region-table tbody :is(th, td) { padding-block: 10px; }
     .region-table .coverage-count { margin-inline-start: 6px; color: var(--text-2); white-space: nowrap; }
     .context-link { color: var(--signal); font-size: .875rem; text-underline-offset: .2em; }
-    .context-list { list-style: none; margin: 10px 0 0; display: grid; gap: 8px; }
-    .context-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow-wrap: anywhere; }
-    .context-list strong, .context-list a { font-size: .9375rem; }
-    .context-list small { display: block; margin-top: 4px; color: var(--text-2); font-size: .8125rem; }
-    .context-list:empty { margin: 0; }
+    .incidents-scroll { margin-top: 10px; max-height: 24rem; overflow: auto; border-block: 1px solid var(--border); }
+    .incidents-scroll:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+    .incident-list { list-style: none; }
+    .incident-row {
+      display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 6px 12px;
+      align-items: start; padding: 10px 8px; overflow-wrap: anywhere;
+    }
+    .incident-row + .incident-row { border-top: 1px solid var(--border); }
+    .incident-tag {
+      width: fit-content; padding: 3px 7px; border: 1px solid currentColor; border-radius: 5px;
+      color: var(--text-2); font-size: .75rem; font-weight: 650;
+    }
+    .incident-tag[data-kind="disruption"] { color: var(--amber); }
+    .incident-title { color: var(--text); font-weight: 600; }
+    .incident-title:hover { color: var(--signal); }
+    .incident-meta, .incident-updated, .incident-route, .incident-details { color: var(--text-2); font-size: .8125rem; }
+    .incident-meta, .incident-route, .incident-details { margin-top: 4px; }
+    .incident-updated { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .incident-details summary { width: fit-content; color: var(--text); cursor: pointer; }
+    .incident-details p { margin-top: 5px; }
+    @container incident-panel (max-width: 42rem) {
+      .incident-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .incident-main { grid-column: 1 / -1; grid-row: 2; }
+      .incident-updated { justify-self: end; }
+    }
     .weather-readings { margin-top: 4px; }
     .weather-readings summary { width: fit-content; padding: 4px 0; color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
     .weather-readings[open] summary { margin-bottom: 6px; }
@@ -332,7 +352,8 @@
     .wallboard .delays-panel .delay-table { font-size: clamp(1rem, 1.05vw, 1.3rem); }
     .wallboard .delay-headcode { font-size: 1em; }
     .wallboard .delay-value { font-size: 1.1em; }
-    .wallboard .incidents-panel .context-list { max-height: 10rem; overflow-y: auto; }
+    .incidents-panel { container: incident-panel / inline-size; }
+    .wallboard .incidents-scroll { max-height: 12rem; }
     @media (min-width: 1100px) and (min-height: 650px) {
       .wallboard .dashboard { height: 100dvh; display: flex; flex-direction: column; }
       .wallboard .main {
@@ -624,7 +645,9 @@
         <p class="condition-status" id="incidentsStatus" role="status">Checking the incident feed…</p>
         <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail updates</a>
       </div>
-      <ul class="context-list" id="incidentsList"></ul>
+      <div class="incidents-scroll" id="incidentsScroll" role="region" aria-label="National Rail disruption updates" tabindex="0" hidden>
+        <ul class="incident-list" id="incidentsList" role="list"></ul>
+      </div>
       <p class="weather-model-time" id="incidentsSource" hidden>Source is National Rail Knowledgebase, published by Rail Delivery Group. Incident details may change.</p>
     </section>
 
@@ -1665,6 +1688,11 @@ async function fetchPublishedPerformance() {
     '</td><td>' + rate(region.fcal) + '</td></tr>').join('');
 }
 const NATIONAL_RAIL_DISRUPTIONS = 'https://www.nationalrail.co.uk/disruptions/';
+const INCIDENT_KINDS = ['Disruption', 'Recovery', 'Advisory'];
+const incidentUpdateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+let incidentMarkup = '';
 
 function incidentField(node, name) {
   return node.getElementsByTagNameNS('*', name)[0]?.textContent.trim() || '';
@@ -1674,6 +1702,16 @@ function plainText(value) {
   const template = document.createElement('template');
   template.innerHTML = value;
   return template.content.textContent.replace(/\s+/g, ' ').trim();
+}
+
+function incidentParagraphs(value) {
+  return value.split(/<\/(?:p|li)>|<br\s*\/?>/i).map(plainText).filter(Boolean);
+}
+
+function incidentKind(title, upcoming) {
+  if (upcoming || /^(?:advice if you are (?:travelling|traveling)|industrial action to impact)\b/i.test(title)) return 'Advisory';
+  if (/^(?:issue resolved|(?:lines?|routes?) reopened|residual disruption)\b/i.test(title)) return 'Recovery';
+  return 'Disruption';
 }
 
 function nationalRailLink(value) {
@@ -1697,26 +1735,57 @@ function parseRailIncidents(xml, now = Date.now()) {
       if (!['false', '0'].includes(incidentField(incident, 'Planned')) ||
           ['true', '1'].includes(incidentField(incident, 'ClearedIncident')) ||
           incidentField(incident, 'Progress').toLowerCase() === 'closed') return false;
-      const start = Date.parse(incidentField(incident, 'StartTime'));
       const end = Date.parse(incidentField(incident, 'EndTime'));
-      return Number.isFinite(start) && start <= now && (!Number.isFinite(end) || end > now);
+      return !Number.isFinite(end) || end > now;
     })
     .map(incident => {
       const links = Array.from(incident.getElementsByTagNameNS('*', 'InfoLink'));
       const detailsUrl = links.map(link => nationalRailLink(incidentField(link, 'Uri'))).find(Boolean);
+      const title = plainText(incidentField(incident, 'Summary'));
+      const start = Date.parse(incidentField(incident, 'StartTime'));
+      const routes = incidentParagraphs(incidentField(incident, 'RoutesAffected'));
+      const lead = incidentParagraphs(incidentField(incident, 'Description'))[0];
+      const operators = incident.getElementsByTagNameNS('*', 'AllOperators').length ? ['All operators']
+        : Array.from(incident.getElementsByTagNameNS('*', 'AffectedOperator'), operator =>
+          incidentField(operator, 'OperatorName') || incidentField(operator, 'OperatorRef')).filter(Boolean);
       return {
-        title: plainText(incidentField(incident, 'Summary')),
-        route: plainText(incidentField(incident, 'RoutesAffected')),
+        id: incidentField(incident, 'IncidentNumber'), title, start, routes,
+        kind: incidentKind(title, start > now),
+        operators: [...new Set(operators)],
+        priority: incidentField(incident, 'IncidentPriority'),
+        impact: lead && lead !== title && !routes.includes(lead) ? lead : '',
         updated: Date.parse(incidentField(incident, 'LastChangedDate') || incidentField(incident, 'CreationTime')),
         url: detailsUrl || NATIONAL_RAIL_DISRUPTIONS,
       };
     })
-    .filter(incident => incident.title)
-    .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    .filter(incident => incident.title && Number.isFinite(incident.start))
+    .sort((a, b) => INCIDENT_KINDS.indexOf(a.kind) - INCIDENT_KINDS.indexOf(b.kind) ||
+      (a.priority || '2').localeCompare(b.priority || '2') || (b.updated || 0) - (a.updated || 0));
+}
+
+function renderIncident(incident) {
+  const { id, title, kind, operators, priority, routes, impact, updated, url } = incident;
+  const metadata = [operators.join(', '), priority === '0' ? 'Highest priority' : priority === '1' ? 'Priority 1' : ''].filter(Boolean);
+  const inlineRoute = routes.length === 1 && routes[0].length <= 140;
+  const expandableRoutes = inlineRoute ? [] : routes;
+  const details = expandableRoutes.length || impact
+    ? '<details class="incident-details" data-incident="' + esc(id) + '"><summary>' +
+      (expandableRoutes.length && impact ? 'Routes and service update' : expandableRoutes.length ? 'Affected routes' : 'Service update') +
+      '</summary>' + [...expandableRoutes, impact].filter(Boolean).map(text => '<p>' + esc(text) + '</p>').join('') + '</details>'
+    : '';
+  const time = Number.isFinite(updated)
+    ? '<time class="incident-updated" datetime="' + new Date(updated).toISOString() + '">Updated ' +
+      esc(incidentUpdateFormat.format(updated)) + '</time>'
+    : '';
+  return '<li class="incident-row"><span class="incident-tag" data-kind="' + kind.toLowerCase() + '">' + kind + '</span>' +
+    '<div class="incident-main"><a class="incident-title context-link" href="' + esc(url) + '">' + esc(title) + '</a>' +
+    (metadata.length ? '<p class="incident-meta">' + esc(metadata.join(' · ')) + '</p>' : '') +
+    (inlineRoute ? '<p class="incident-route">' + esc(routes[0]) + '</p>' : '') + details + '</div>' + time + '</li>';
 }
 
 async function fetchIncidents() {
   const list = document.getElementById('incidentsList');
+  const scroll = document.getElementById('incidentsScroll');
   const source = document.getElementById('incidentsSource');
   let unavailable = 'The live incident feed is unavailable.';
   try {
@@ -1724,19 +1793,27 @@ async function fetchIncidents() {
     if (response.status === 503) unavailable = 'National Rail incident feed is not configured.';
     if (!response.ok) throw new Error('Incident feed unavailable');
     const incidents = parseRailIncidents(await response.text());
-    list.innerHTML = incidents.slice(0, 8).map(incident => {
-      const updated = Number.isFinite(incident.updated)
-        ? new Date(incident.updated).toLocaleString('en-GB', { timeZone: 'Europe/London' }) + ' UK' : 'Update time unavailable';
-      return '<li><a class="context-link" href="' + esc(incident.url) + '">' + esc(incident.title) + '</a>' +
-        (incident.route ? '<small>' + esc(incident.route) + '</small>' : '') +
-        '<small>' + esc(updated) + '</small></li>';
-    }).join('');
-    const count = incidents.length;
+    const markup = incidents.map(renderIncident).join('');
+    if (markup !== incidentMarkup) {
+      const expanded = new Set(Array.from(list.querySelectorAll('details[open]'), details => details.dataset.incident));
+      list.innerHTML = markup;
+      incidentMarkup = markup;
+      for (const details of list.querySelectorAll('details')) details.open = expanded.has(details.dataset.incident);
+    }
+    const counts = INCIDENT_KINDS.map(kind => incidents.filter(incident => incident.kind === kind).length);
+    const [disruptions, recoveries, advisories] = counts;
+    const summary = [
+      disruptions && disruptions + (disruptions === 1 ? ' disruption' : ' disruptions'),
+      recoveries && recoveries + ' recovering',
+      advisories && advisories + (advisories === 1 ? ' advisory' : ' advisories'),
+    ].filter(Boolean).join(' · ');
+    scroll.hidden = incidents.length === 0;
     source.hidden = false;
-    set('incidentsStatus', count === 0 ? 'No active disruptions reported by the National Rail feed.'
-      : (count > 8 ? 'Showing 8 of ' : '') + count + (count === 1 ? ' active disruption.' : ' active disruptions.'));
+    set('incidentsStatus', summary || 'No current disruption updates reported by National Rail.');
   } catch {
     list.replaceChildren();
+    incidentMarkup = '';
+    scroll.hidden = true;
     source.hidden = true;
     set('incidentsStatus', unavailable);
   }
