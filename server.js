@@ -180,11 +180,12 @@ function handleTRUST(msg) {
 // ── HTTP + WebSocket server ───────────────────────────────────────────────────
 let incidentFeedRequest;
 let incidentFeedRetryAt = 0;
+const defaultIncidentFeedUrl = 'https://api1.raildata.org.uk/1010-knowlegebase-incidents-xml-feed1_0/incidents.xml';
 
 function getIncidentFeed() {
-  const endpoint = process.env.NATIONAL_RAIL_INCIDENTS_URL;
+  const endpoint = process.env.NATIONAL_RAIL_INCIDENTS_URL || defaultIncidentFeedUrl;
   const apiKey = process.env.NATIONAL_RAIL_INCIDENTS_API_KEY;
-  if (!endpoint || !apiKey) return Promise.resolve({ status: 503 });
+  if (!apiKey) return Promise.resolve({ status: 503 });
   if (Date.now() < incidentFeedRetryAt) return incidentFeedRequest;
 
   incidentFeedRetryAt = Date.now() + 300_000;

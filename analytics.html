@@ -625,6 +625,7 @@
         <a class="context-link" href="https://www.nationalrail.co.uk/disruptions/">National Rail updates</a>
       </div>
       <ul class="context-list" id="incidentsList"></ul>
+      <p class="weather-model-time" id="incidentsSource" hidden>Source is National Rail Knowledgebase, published by Rail Delivery Group. Incident details may change.</p>
     </section>
 
     <section class="condition-row" aria-labelledby="restrictions-heading">
@@ -1682,7 +1683,7 @@ function nationalRailLink(value) {
       return url.href;
     }
   } catch {}
-  return NATIONAL_RAIL_DISRUPTIONS;
+  return null;
 }
 
 function parseRailIncidents(xml, now = Date.now()) {
@@ -1702,12 +1703,12 @@ function parseRailIncidents(xml, now = Date.now()) {
     })
     .map(incident => {
       const links = Array.from(incident.getElementsByTagNameNS('*', 'InfoLink'));
-      const details = links.find(link => incidentField(link, 'Label').toLowerCase() === 'nationalrail.co.uk');
+      const detailsUrl = links.map(link => nationalRailLink(incidentField(link, 'Uri'))).find(Boolean);
       return {
         title: plainText(incidentField(incident, 'Summary')),
         route: plainText(incidentField(incident, 'RoutesAffected')),
         updated: Date.parse(incidentField(incident, 'LastChangedDate') || incidentField(incident, 'CreationTime')),
-        url: nationalRailLink(details ? incidentField(details, 'Uri') : ''),
+        url: detailsUrl || NATIONAL_RAIL_DISRUPTIONS,
       };
     })
     .filter(incident => incident.title)
@@ -1716,6 +1717,7 @@ function parseRailIncidents(xml, now = Date.now()) {
 
 async function fetchIncidents() {
   const list = document.getElementById('incidentsList');
+  const source = document.getElementById('incidentsSource');
   let unavailable = 'The live incident feed is unavailable.';
   try {
     const response = await fetch(INCIDENTS_URL, { signal: AbortSignal.timeout(10_000) });
@@ -1727,13 +1729,15 @@ async function fetchIncidents() {
         ? new Date(incident.updated).toLocaleString('en-GB', { timeZone: 'Europe/London' }) + ' UK' : 'Update time unavailable';
       return '<li><a class="context-link" href="' + esc(incident.url) + '">' + esc(incident.title) + '</a>' +
         (incident.route ? '<small>' + esc(incident.route) + '</small>' : '') +
-        '<small>National Rail · ' + esc(updated) + '</small></li>';
+        '<small>' + esc(updated) + '</small></li>';
     }).join('');
     const count = incidents.length;
+    source.hidden = false;
     set('incidentsStatus', count === 0 ? 'No active disruptions reported by the National Rail feed.'
       : (count > 8 ? 'Showing 8 of ' : '') + count + (count === 1 ? ' active disruption.' : ' active disruptions.'));
   } catch {
     list.replaceChildren();
+    source.hidden = true;
     set('incidentsStatus', unavailable);
   }
 }
