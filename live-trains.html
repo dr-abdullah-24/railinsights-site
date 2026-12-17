@@ -828,7 +828,7 @@
           <line x1="5" y1="7" x2="19" y2="7"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/>
         </svg>
       </button>
-      <button class="map-ctrl-btn" type="button" id="stationsBtn" data-tip="Stations &amp; platforms" onclick="toggleStationLayer()" aria-label="Toggle stations and platforms">
+      <button class="map-ctrl-btn" type="button" id="stationsBtn" data-tip="Stations · Platform outlines from zoom 15" onclick="toggleStationLayer()" aria-label="Toggle stations and platforms">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="9" r="3"/><path d="M12 21.5C16.5 17 20 13.5 20 9a8 8 0 1 0-16 0c0 4.5 3.5 8 8 12.5z"/>
         </svg>
@@ -862,6 +862,8 @@
       <div class="tracks-legend-row"><span style="color:#ffac52">━━</span> Rail</div>
       <div class="tracks-legend-row"><span style="color:#6ccbe3">━━</span> Metro, light rail and tram</div>
       <div class="tracks-legend-row"><span style="color:#b6a4ec">━━</span> Other railways</div>
+      <div class="tracks-legend-row"><span style="color:#65f2da">▱</span> Platform boundary</div>
+      <div class="tracks-legend-row"><span style="color:#65f2da">┄</span> Platform line</div>
     </details>
 
     <aside class="train-inspector" id="trainInspector" aria-label="Selected train trajectory" aria-live="polite">
@@ -1131,77 +1133,80 @@ function toggleTrackLayer() {
 }
 
 // ── Stations & platforms layer ────────────────────────────────────────────────
-let stationsVisible = false;
-let stationLayer = null;
-let stationDataLoaded = false;
+// Platform footprints are visible at station scale. Open ways are drawn
+// as lines so an unknown platform width never becomes a fabricated polygon.
+const stationButton = document.getElementById('stationsBtn');
+const stationLayer = L.layerGroup().addTo(map);
+let stationMode = 'auto';
+let stationLoad;
+let platforms;
 
-function buildStationLayer() {
-  const layers = [];
-
-  if (window.PLATFORM_DATA) {
-    const platformStyle = {
-      color: '#6b5a3e', weight: 2, opacity: 0.9,
-      fillColor: '#c9b99a', fillOpacity: 0.7
-    };
-    const platformLayer = L.geoJSON(window.PLATFORM_DATA, {
-      style: platformStyle,
-      pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 3, ...platformStyle }),
-      onEachFeature: (f, layer) => {
-        const p = f.properties;
-        const label = p.ref ? `Platform ${p.ref}` : (p.name || 'Platform');
-        layer.bindTooltip(label, { sticky: true, className: 'track-tooltip' });
-      }
-    });
-    layers.push(platformLayer);
-  }
-
-  if (window.STATION_DATA) {
-    window.STATION_DATA.forEach(s => {
-      const isHalt = s.type === 'halt';
-      const m = L.circleMarker([s.lat, s.lon], {
-        radius: isHalt ? 4 : 7,
-        color: '#0d2c6e', weight: isHalt ? 1 : 2,
-        fillColor: isHalt ? '#6b93d6' : '#1857c9',
-        fillOpacity: 0.92, opacity: 1
+function loadStationData() {
+  if (!stationLoad) {
+    stationLoad = Promise.all(['stations', 'plotter-platforms'].map(name => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'data/' + name + '.js';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    }))).then(() => {
+      platforms = window.PLOTTER_PLATFORMS.map(([ref, name, closed, coordinates]) => {
+        const points = coordinates.map(([lon, lat]) => [lat, lon]);
+        return {ref, name, closed, points, bounds: L.latLngBounds(points)};
       });
-      const tip = s.name || (isHalt ? 'Halt' : 'Station');
-      m.bindTooltip(tip, { sticky: true, className: 'track-tooltip', offset: [0, -6] });
-      layers.push(m);
     });
   }
-
-  return L.layerGroup(layers);
+  return stationLoad;
 }
 
-function loadStationScripts(cb) {
-  let loaded = 0;
-  const done = () => { if (++loaded === 2) cb(); };
-  const load = src => { const s = document.createElement('script'); s.src = src; s.onload = done; document.head.appendChild(s); };
-  load('data/stations.js');
-  load('data/platforms.js');
+async function updateStations() {
+  const zoom = map.getZoom();
+  const visible = stationMode === 'on' || (stationMode === 'auto' && zoom >= 15);
+  stationButton.classList.toggle('active', visible);
+  stationButton.setAttribute('aria-pressed', String(visible));
+  stationLayer.clearLayers();
+  if (!visible) return;
+  if (!platforms) {
+    stationButton.setAttribute('aria-busy', 'true');
+    try {
+      await loadStationData();
+    } catch {
+      stationLoad = null;
+      stationMode = 'off';
+      showToast('Station data unavailable. Select stations to retry.');
+    } finally {
+      stationButton.removeAttribute('aria-busy');
+    }
+    return updateStations();
+  }
+  const view = map.getBounds().pad(.15);
+  if (zoom >= 15) {
+    for (const platform of platforms) {
+      if (!view.intersects(platform.bounds)) continue;
+      const options = {color:'#65f2da', weight:1.6, opacity:1, smoothFactor:0.2};
+      const shape = platform.closed
+        ? L.polygon(platform.points, {...options, fillColor:'#20c4ae', fillOpacity:.3})
+        : L.polyline(platform.points, {...options, dashArray:'5 4'});
+      const label = platform.ref ? 'Platform ' + platform.ref : platform.name || 'Platform';
+      shape.bindTooltip(esc(label), {sticky:true, className:'track-tooltip'}).addTo(stationLayer);
+    }
+  }
+  for (const station of window.STATION_DATA) {
+    if (!view.contains([station.lat, station.lon])) continue;
+    L.circleMarker([station.lat, station.lon], {
+      radius: zoom >= 15 ? 3 : station.type === 'halt' ? 4 : 6,
+      color:'#c3deff', weight:1, fillColor:'#1857c9', fillOpacity:.95,
+    }).bindTooltip(esc(station.name || 'Station'), {className:'track-tooltip'}).addTo(stationLayer);
+  }
 }
 
 function toggleStationLayer() {
-  stationsVisible = !stationsVisible;
-  const btn = document.getElementById('stationsBtn');
-  if (stationsVisible) {
-    btn.classList.add('active');
-    if (stationDataLoaded) {
-      if (stationLayer) stationLayer.addTo(map);
-    } else {
-      btn.style.opacity = '0.5';
-      loadStationScripts(() => {
-        stationDataLoaded = true;
-        stationLayer = buildStationLayer();
-        if (stationsVisible) stationLayer.addTo(map);
-        btn.style.opacity = '';
-      });
-    }
-  } else {
-    btn.classList.remove('active');
-    if (stationLayer) map.removeLayer(stationLayer);
-  }
+  stationMode = stationButton.getAttribute('aria-pressed') === 'true' ? 'off' : 'on';
+  updateStations();
 }
+
+map.on('moveend', updateStations);
+updateStations();
 
 function pointInRing(lon, lat, ring) {
   let inside = false;
