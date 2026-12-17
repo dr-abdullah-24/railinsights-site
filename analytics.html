@@ -436,6 +436,46 @@
 
     /* ── SCROLLBAR ─────────────────────────────────────────────── */
     * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .delay-tools, #delayLimits { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .delay-tools { padding:10px 16px; border-bottom:1px solid var(--border); gap:10px; }
+    .delay-tools input, .delay-tools button, .watch-code, .region-drill {
+      font:500 .875rem var(--font); color:var(--text); cursor:pointer;
+      background:var(--panel-2); border:1px solid var(--border); border-radius:6px;
+    }
+    .delay-tools input { flex:1 1 240px; min-width:0; height:42px; padding:0 12px; cursor:text; font-size:1rem; color-scheme:dark; }
+    .delay-tools input::placeholder { color:var(--text-2); font-size:.875rem; }
+    .delay-tools button { min-height:42px; padding:0 10px; white-space:nowrap; }
+    .delay-tools b { margin-left:5px; font:600 .825rem var(--mono); color:var(--text-2); }
+    .delay-tools button[aria-pressed=true], .delay-tools button[aria-pressed=true] b {
+      color:var(--signal); border-color:var(--signal); background:#1c2719;
+    }
+    .delay-tools button:hover, .watch-code:hover { border-color:var(--signal); }
+    .delay-tools :focus-visible, .watch-code:focus-visible, .region-drill:focus-visible { outline:2px solid var(--signal); outline-offset:2px; }
+    .watch-code { width:32px; height:34px; background:transparent; border-color:transparent; color:var(--text-2); font-size:19px; }
+    .watch-code[aria-pressed=true] { color:var(--signal); }
+    .service-id { display:flex; align-items:center; gap:5px; }
+    .service-id .delay-detail { font-weight:400; }
+    .region-drill { text-align:left; color:var(--signal); background:none; border:0; min-height:36px; font-weight:600; }
+    .region-drill:hover { text-decoration:underline; }
+    .region-share { display:block; width:100%; max-width:105px; height:4px; margin-top:6px; background:#31423b; border-radius:2px; overflow:hidden; }
+    .region-share i { display:block; height:100%; background:var(--amber); }
+    #snapshotTime { color:var(--text-2); font-size:.875rem; font-variant-numeric:tabular-nums; }
+    .delays-panel .delay-table.no-routes :nth-child(4):is(th,td) { display:none; }
+    .delays-panel .delay-table.no-routes { min-width:39rem; }
+    .delays-panel .delay-table thead th:first-child { width:9.5rem; }
+    @container delayed-services (max-width:60rem) {
+      .delay-tools input { flex-basis:100%; }
+      .delay-tools { gap:6px; padding:8px; }
+      .delay-tools button { padding-inline:7px; }
+      .delays-panel .delay-table thead th:first-child { width:8rem; }
+      .delays-panel .delay-table:not(.no-routes) { min-width:47rem; }
+    }
+    @media(max-width:650px) {
+      #delayLimits { width:100%; display:grid; grid-template-columns:repeat(4,1fr); }
+      #delayLimits b { display:block; margin:3px 0 0; }
+      #delayLimits button { min-height:50px; padding:3px; }
+      #snapshotTime { display:none; }
+    }
   </style>
 </head>
 <body>
@@ -480,6 +520,7 @@
       </p>
     </div>
     <div class="overview-tools">
+      <span id="snapshotTime"></span>
       <span class="feed-pill icon-control" id="feedPill" data-state="connecting" role="img" tabindex="0"
         aria-label="Feed status: Connecting" data-tooltip="Feed status: Connecting">
         <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-clock"></use></svg>
@@ -582,6 +623,19 @@
           <svg class="control-icon" aria-hidden="true" focusable="false"><use href="#icon-group"></use></svg>
         </button>
       </div>
+    </div>
+    <div class="delay-tools">
+      <input id="delaySearch" type="search" aria-label="Search delayed services by headcode, location, route or area" placeholder="Headcode, location, route or area" autocomplete="off">
+      <div id="delayLimits" role="group" aria-label="Minimum lateness in minutes">
+        <button type="button" data-min="1" aria-pressed="true">All <b>—</b></button>
+        <button type="button" data-min="5" aria-pressed="false">5+ min <b>—</b></button>
+        <button type="button" data-min="15" aria-pressed="false">15+ min <b>—</b></button>
+        <button type="button" data-min="30" aria-pressed="false">30+ min <b>—</b></button>
+      </div>
+      <button id="watchOnly" type="button" aria-pressed="false" title="Show only watched headcodes in this table">★ Watched <b>—</b></button>
+      <button id="resetDelays" class="icon-control" type="button" aria-label="Reset table filters" data-tooltip="Reset table filters">
+        <svg class="control-icon" aria-hidden="true"><use href="#icon-clear"></use></svg>
+      </button>
     </div>
     <p class="feed-notice" id="feedNotice" role="status" hidden></p>
     <div class="table-wrap" role="region" aria-label="Delayed services table" tabindex="0">
@@ -703,7 +757,7 @@
     <div class="table-wrap" role="region" aria-label="Regional performance table" tabindex="0">
       <table class="delay-table region-table">
         <thead><tr>
-          <th scope="col">Region</th><th scope="col">Delayed</th><th scope="col">Timing coverage</th>
+          <th scope="col">Region</th><th scope="col">Delayed / timed</th><th scope="col">Timing coverage</th>
           <th scope="col" data-hide-for="freight">Passenger ≤3 min late</th>
           <th scope="col" data-hide-for="passenger">Freight ≤15 min late</th>
         </tr></thead>
@@ -785,6 +839,7 @@
 </details>
 </main>
 
+<script src="assets/td-area-names.js"></script>
 <script>
 'use strict';
 
@@ -797,77 +852,6 @@ const WS_URL = (() => {
   return 'wss://railinsights-site-5jfi.onrender.com';
 })();
 
-const TD_NAMES = {
-  A2:'Ashford IECC B',       A3:'Ashford Front-End',    AD:'Ashford IECC A',
-  AL:'Alnmouth',             AN:'Allington Jn',         AS:'Aston',
-  AW:'Acton Wells',
-  B1:'Strawberry Hill',      B2:'Ascot',                B3:'Farncombe',
-  BA:'Barnsley',             BE:'Basingstoke',          BG:'Bromsgrove',
-  BM:'Barnham',              BP:'Basingstoke (Poole)',  BS:'Barnes',
-  BU:'Burton Area',          BX:'Basingstoke (WoE)',
-  C0:'CVLICC TAM Area',      C1:'Newport Corridor',     C2:'Cardiff Area',
-  C3:'Shrewsbury North',     C5:'North Wales Coast',    C6:'Swansea Area',
-  CA:'Cambridge',            CC:'Colchester',           CD:'Castleford',
-  CE:'Crewe PSB',            CH:'Chichester',           CV:'Cherwell Valley',
-  CY:'Coventry',
-  D0:'Bristol Temple Meads', D1:'Reading IECC A',       D2:'Reading IECC B',
-  D3:'Paddington Area',      D4:'Hayes Area',           D5:'Didcot',
-  D6:'Maidenhead Area',      D7:'Swindon Area',         D9:'Stoke Gifford',
-  DA:'Acton Area',           DU:'Dundee',               DY:'Derby Area',
-  EA:'Edinburgh IECC A',     EB:'Edinburgh IECC B',     EC:'Edinburgh IECC C',
-  ED:'Edinburgh IECC D',     EE:'Edinburgh IECC E',     EH:'Eastleigh',
-  EK:'East Kent MCS',        EN:'Ely – Norwich',
-  G1:'Glasgow Area',         G2:'Paisley',              G3:'Newton/Whifflet',
-  G4:'Motherwell/Carstairs', HG:'Harrogate',            HT:'Havant',
-  IH:'Inverness Highlands',  IN:'Inverness',
-  KG:'Kettering Area',       KM:'Mid-Cornwall',         KN:'Kings Norton',
-  L2:'Lincoln East',         LC:'Leamington Corridor',  LN:'Lincoln',
-  LR:'Leicester Area',
-  M0:'Lime Street',          M1:'Liverpool Area',       M2:'Manchester North',
-  M3:'Manchester Central',   M4:'Wavertree East',       M5:'Wavertree West',
-  M6:'Macclesfield Area',    M7:'Crewe South',          M8:'Crewe Ind. Lines',
-  M9:'Blackpool Area',       MD:'Mansfield',            ME:'Marylebone Chilterns',
-  MH:'Machynlleth',          MO:'Morpeth',              MP:'Manchester Piccadilly',
-  MZ:'Manchester East',
-  NE:'North Erewash',        NJ:'Neasden Jn',           NK:'North Kent MCS',
-  NL:'Colchester NYL',       NM:'Nottingham',           NS:'New Street Station',
-  NX:'East London Line',
-  PH:'Plymouth',             PJ:'Proof House Jn',       PL:'Port Talbot Llanelli',
-  Q0:'Crossrail RCC',        Q1:'Stratford IECC',       Q2:'Shenfield IECC',
-  Q3:'West Anglia Area',     Q4:'Liverpool Street',     Q5:'LT&S Main',
-  Q6:'LT&S Loop',            Q7:'North London',
-  R1:'Rugby (Watford–Bletchley)', R2:'Rugby (Northampton)', R3:'Stafford Area',
-  R4:'Colwich Area',         R5:'Claydon MCS',          RT:'Marston Vale',
-  RW:'Rochdale West',
-  SJ:'Stourbridge',          SK:'Stoke-on-Trent',       SM:'Stirling Middle',
-  SS:'Sandhills Area',       SU:'Surbiton',             SV:'Stour Valley',
-  SX:'East Suffolk MCS',
-  T0:'Ashington',            T1:'Newcastle/Gateshead',  T2:'Darlington Area',
-  T3:'Sunderland Area',      TB:'Three Bridges',        TD:'Telford',
-  TE:'Tonbridge',            TH:'Thrumpton',            TN:'Chesterfield Area',
-  TW:'Tweedmouth',
-  WA:'Warrington PSB',       WE:'Worksop',              WG:'Wigston Area',
-  WH:'West Hampstead',       WI:'Wimbledon',            WJ:'Wembley (Watford)',
-  WL:'Walsall',              WN:'Water Orton',          WO:'Wolverhampton',
-  WS:'Willesden Suburban',   WY:'Wembley Mainline',
-  X0:'Thameslink Core',      X1:'London Bridge Central',X2:'Charing Cross',
-  X3:'Cannon Street',        X7:'East Sussex MCS',      X8:'Victoria Kent',
-  X9:'Tulse Hill MCS',       XA:'Victoria Sussex L1',   XB:'Victoria Sussex L2',
-  Y0:'North Lincs',          Y1:'York Area',            Y2:'Leeds City Area',
-  Y3:'Leeds North West',     Y4:'Sheffield',            Y5:'Brough',
-  Y6:'Huddersfield',         Y7:'Halifax',              Y8:'Kings Cross North',
-  Y9:'Kings Cross South',    YA:'Hartlepool Area',      YB:'Middlesbrough',
-  YC:'Peterborough Area',    YD:'Huntingdon Area',      YE:'Leeds East',
-  YO:'Yoker',                ZG:'Guildford TDC',        ZY:'Yeovil TDC',
-  CT:'Channel Tunnel',       DR:'Doncaster PSB',        E1:'Edgeley No 1',
-  EX:'Exeter',               FE:'Ferrybridge',          GD:'Guildford',
-  GL:'Gloucester',           HN:'Heaton Norris',        IR:'Inverness RETB',
-  LA:'Lancing',              MA:'Maidstone East',       MS:'Manchester South',
-  PC:'Port Talbot (Carmarthen)', PT:'Port Talbot',      PX:'Preston PSB',
-  SC:'Scunthorpe',           SO:'South Tottenham',      VC:'London Victoria',
-  WC:'Wembley C Sidings',    WD:'Winsford PSB',         WK:'Wakefield Kirkgate',
-  WW:'Westbury',             XE:'Warrington Central',   XL:'Hunts Cross',
-};
 
 const ZONES = [
   { id: 'merseyrail',   name: 'Merseyrail',                    color: '#f59e0b',
@@ -1117,6 +1101,8 @@ function updateFeed(now) {
     : transportState === 'open' ? 'Waiting for data' : 'Connecting';
 
   badge.dataset.state = state;
+  set('snapshotTime', (feedMode === 'mock' ? 'Demo · ' : '') + label +
+    (lastSnapshotAt === null ? '' : ' · ' + formatTime(lastSnapshotAt) + ' UK'));
   const statusText = 'Feed status: ' + label;
   const description = lastSnapshotAt === null ? statusText
     : statusText + ' · Last received ' + formatTime(lastSnapshotAt) + ' UK (' + reportAgeText(lastSnapshotAt, now) + ')';
@@ -1378,8 +1364,9 @@ function renderComparison(scoped, regions, activeRegions) {
     }).join('');
     const coverage = stats.tracked ? `${formatPercentage(stats.timed, stats.tracked)} <small class="coverage-count">(${stats.timed}/${stats.tracked})</small>` : '—';
     return `<tr${selected ? ' data-selected' : ''}>
-      <th scope="row">${esc(zone.name)}${selected ? ' <small class="delay-detail">Selected</small>' : ''}</th>
-      <td>${stats.timed ? stats.late : '—'}</td><td>${coverage}</td>${cells}</tr>`;
+      <th scope="row"><button type="button" class="region-drill" data-region="${zone.id}" title="Show delayed services in this region">${esc(zone.name)} ↗</button>${selected ? ' <small class="delay-detail">Selected</small>' : ''}</th>
+      <td>${stats.timed ? stats.late + ' / ' + stats.timed + ' · ' + formatPercentage(stats.late, stats.timed) +
+        '<span class="region-share" aria-hidden="true"><i style="width:' + (100 * stats.late / stats.timed) + '%"></i></span>' : '—'}</td><td>${coverage}</td>${cells}</tr>`;
   }).join('') || '<tr><td class="empty-msg" colspan="' + (3 + services.length) +
     '">No regions with tracked trains in this view.</td></tr>';
 }
@@ -1391,10 +1378,86 @@ function plotterLink(target, label, title, className = '') {
     esc(query.toString()) + '" title="' + esc(title) + '">' + esc(label) + '</a>';
 }
 
+const delaySearch = document.getElementById('delaySearch');
+const watchOnly = document.getElementById('watchOnly');
+const limitButtons = document.querySelectorAll('#delayLimits button');
+const watchKey = 'railinsights.watch.' + (feedMode === 'mock' ? 'mock' : 'live');
+let watched = new Set();
+try {
+  const saved = JSON.parse(sessionStorage.getItem(watchKey));
+  if (Array.isArray(saved)) watched = new Set(saved.filter(code => typeof code === 'string'));
+} catch { /* Private browsing may restrict tab storage. */ }
+let minimumDelay = 1;
+
+function updateDelayView() {
+  document.querySelector('.delays-panel .table-wrap').scrollTop = 0;
+  refresh();
+}
+
+function resetDelayView() {
+  delaySearch.value = '';
+  minimumDelay = 1;
+  watchOnly.setAttribute('aria-pressed', 'false');
+  updateDelayView();
+}
+
+delaySearch.addEventListener('input', updateDelayView);
+for (const button of limitButtons) {
+  button.addEventListener('click', () => {
+    minimumDelay = Number(button.dataset.min);
+    updateDelayView();
+  });
+}
+watchOnly.addEventListener('click', () => {
+  watchOnly.setAttribute('aria-pressed', String(watchOnly.getAttribute('aria-pressed') !== 'true'));
+  updateDelayView();
+});
+document.getElementById('resetDelays').addEventListener('click', resetDelayView);
+document.getElementById('delayList').addEventListener('click', event => {
+  const button = event.target.closest('[data-watch]');
+  if (!button) return;
+  const code = button.dataset.watch;
+  if (watched.has(code)) watched.delete(code);
+  else watched.add(code);
+  try { sessionStorage.setItem(watchKey, JSON.stringify([...watched])); } catch { /* Keep in memory. */ }
+  refresh();
+  if (!button.isConnected && document.activeElement === document.body) watchOnly.focus({preventScroll:true});
+});
+document.getElementById('regionComparison').addEventListener('click', event => {
+  const button = event.target.closest('[data-region]');
+  if (!button) return;
+  selectedZones.clear();
+  selectedZones.add(button.dataset.region);
+  resetDelayView();
+  renderWeather();
+  document.querySelector('.delays-panel .table-wrap').focus({preventScroll:true});
+  document.querySelector('.delays-panel').scrollIntoView({block:'start'});
+});
+
+function filterDelays(delayed) {
+  const query = delaySearch.value.trim().toLowerCase();
+  const watchedOnly = watchOnly.getAttribute('aria-pressed') === 'true';
+  const matches = (delayed || []).filter(({headcode, train}) => !query ||
+    [headcode, train.name, train.td, train.berth, TD_NAMES[train.td], train.scheduledOrigin,
+      train.scheduledDestination, train.uid, train.serviceCode].some(value =>
+        String(value ?? '').toLowerCase().includes(query)));
+  const scope = watchedOnly ? matches.filter(row => watched.has(row.headcode)) : matches;
+  for (const button of limitButtons) {
+    const minutes = Number(button.dataset.min);
+    button.setAttribute('aria-pressed', String(minutes === minimumDelay));
+    button.querySelector('b').textContent = delayed ? scope.filter(row => row.lateness >= minutes).length : '—';
+  }
+  watchOnly.querySelector('b').textContent = delayed
+    ? matches.filter(row => row.lateness >= minimumDelay && watched.has(row.headcode)).length : '—';
+  return scope.filter(row => row.lateness >= minimumDelay);
+}
+
 function renderDelayedServices(now, delayed = null, tracked = 0) {
   const current = delayed !== null;
-  const lateList = current ? delayed
-    .slice()
+  const filtered = filterDelays(delayed);
+  const showRoutes = delayed?.some(({train}) => train.scheduledOrigin && train.scheduledDestination);
+  document.querySelector('.delays-panel .delay-table').classList.toggle('no-routes', !showRoutes);
+  const lateList = current ? filtered
     .sort((a, b) => {
       const delayOrder = b.lateness - a.lateness;
       if (sortMode === 'time') return b.train.actual - a.train.actual || delayOrder;
@@ -1404,10 +1467,11 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
 
   const badge = document.getElementById('critBadge');
   badge.hidden = !current;
-  badge.textContent = lateList.length + (lateList.length === 1 ? ' service' : ' services');
+  badge.textContent = current ? lateList.length + ' of ' + delayed.length + ' shown' : '';
   const list = document.getElementById('delayList');
   if (!lateList.length) {
     const message = !current ? 'Waiting for current train observations.'
+      : delayed.length ? 'No delayed services match the table filters.'
       : !tracked ? 'No tracked trains match the selected filters.'
       : 'No delayed services with timing data in this view.';
     list.innerHTML = '<tr><td class="empty-msg" colspan="6">' + message + '</td></tr>';
@@ -1416,6 +1480,7 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
 
   const activeLink = document.activeElement;
   const focusedRow = list.contains(activeLink) ? activeLink.closest('tr')?.dataset.headcode : null;
+  const focusedWatch = activeLink?.hasAttribute('data-watch');
   const focusedTrainLink = activeLink?.classList.contains('delay-headcode');
   list.innerHTML = lateList.map(({ headcode, train, lateness }) => {
     const typeLabel = TYPE_LABELS[train.type] || TYPE_LABELS.special;
@@ -1447,10 +1512,15 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
       Number.isFinite(train.actual) && train.actual > 0 ? 'Actual ' + formatTime(train.actual) : '',
     ].filter(Boolean).map(label => '<span>' + label + '</span>').join('');
     const event = [train.eventType, train.platform ? 'Platform ' + train.platform : ''].filter(Boolean).join(' · ');
-    return '<tr data-headcode="' + esc(headcode) + '"><th scope="row">' +
+    const pinned = watched.has(headcode);
+    const action = (pinned ? 'Stop watching ' : 'Watch ') + headcode + ' in this tab';
+    const watch = '<button type="button" class="watch-code" data-watch="' + esc(headcode) +
+      '" aria-label="' + esc(action) + '" title="' + esc(action) + '" aria-pressed="' + pinned + '">' +
+      (pinned ? '★' : '☆') + '</button>';
+    return '<tr data-headcode="' + esc(headcode) + '"><th scope="row"><div class="service-id">' + watch + '<div>' +
       plotterLink({ train: headcode }, headcode, 'Show this train in Live Train Plotter', 'delay-headcode') +
       (serviceRef ? '<span class="delay-detail">' + esc(serviceRef) + '</span>' : '') +
-      '</th><td class="delay-value' + (lateness > 15 ? ' severe' : '') + '">+' + displayLateness +
+      '</div></div></th><td class="delay-value' + (lateness >= 15 ? ' severe' : '') + '">+' + displayLateness +
       '</td><td>' + locationLink +
       (locationDetail ? '<span class="delay-detail">' + esc(locationDetail) + '</span>' : '') +
       '</td><td class="delay-route">' + route +
@@ -1460,7 +1530,7 @@ function renderDelayedServices(now, delayed = null, tracked = 0) {
   }).join('');
   if (focusedRow) {
     const row = Array.from(list.rows).find(row => row.dataset.headcode === focusedRow);
-    const replacement = row?.querySelector(focusedTrainLink ? '.delay-headcode' : 'td .delay-map-link');
+    const replacement = row?.querySelector(focusedWatch ? '.watch-code' : focusedTrainLink ? '.delay-headcode' : 'td .delay-map-link');
     replacement?.focus({ preventScroll: true });
   }
 }

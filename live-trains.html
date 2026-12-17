@@ -703,6 +703,17 @@
 }
 </style>
   <link rel="stylesheet" href="assets/product-suite.css" />
+  <style>
+    .tracker-controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .tracker-controls button {
+      flex:1; min-height:40px; padding:6px 10px; font:600 14px var(--font);
+      color:#101511; background:var(--ri-signal); border:1px solid var(--ri-signal);
+      border-radius:5px; cursor:pointer;
+    }
+    #followTrain[aria-pressed="true"] { color:var(--ri-signal); background:#1b251b; }
+    #followTrain:disabled { opacity:.5; cursor:default; }
+    #trackingStatus { flex-basis:100%; color:#c5d8cb; font:500 13px/1.4 var(--font); }
+  </style>
 </head>
 <body class="product-app product-map live-operations">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -722,7 +733,7 @@
       <img src="assets/rail-insights-logo-reversed.png" alt="Rail Insights" />
       <div class="brand-text">
         <span class="brand-name">Rail <span>Insights</span></span>
-        <span class="brand-sub">Live Train Plotter / Movement Intelligence</span>
+        <span class="brand-sub">Live Train Plotter</span>
       </div>
     </a>
 
@@ -740,13 +751,13 @@
 <!-- ── KPI STRIP ─────────────────────────────────────────────────── -->
 <section class="kpi-strip" aria-label="Live network statistics">
   <div class="kpi">
-    <span class="kpi-label">Mapped states</span>
+    <span class="kpi-label">Mapped trains</span>
     <div class="kpi-val blue"><span id="kpiTotal">—</span>
       <svg id="sparkline" width="72" height="22" viewBox="0 0 72 22" aria-hidden="true"></svg>
     </div>
   </div>
   <div class="kpi">
-    <span class="kpi-label">In current view</span>
+    <span class="kpi-label">After filters</span>
     <div class="kpi-val" id="kpiVisible">—</div>
   </div>
   <div class="kpi">
@@ -765,17 +776,16 @@
     <div class="kpi-sub">Observed TD berth changes</div>
   </div>
   <div class="kpi kpi-clock">
-    <span class="kpi-label">Latest network state</span>
+    <span class="kpi-label">Last snapshot · UK</span>
     <div class="kpi-val mono" id="kpiUpdated">—:—:—</div>
     <div class="kpi-sub" id="kpiAreas">— TD areas active</div>
   </div>
 </section>
 
-<!-- ── BETA BANNER ─────────────────────────────────────────────────── -->
-<div style="flex-shrink:0;background:rgba(217,255,67,0.05);border-bottom:1px solid rgba(217,255,67,0.12);padding:6px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-  <span style="font:700 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--signal);background:rgba(217,255,67,0.12);padding:2px 7px;border-radius:3px;flex-shrink:0">Beta</span>
-  <span style="font:400 10px var(--mono);color:var(--text-3)">Live <span style="color:var(--text-2)">Network Rail TD</span> + <span style="color:var(--text-2)">TRUST</span> data · figures are session-based and may differ from official published stats</span>
-  <span style="font:400 10px var(--mono);color:var(--text-3);margin-left:auto">Bugs &amp; suggestions welcome</span>
+<div class="ops-bar">
+  <span id="feedSummary">Connecting…</span>
+  <span class="source-note">Network Rail TD + TRUST · Estimated positions · UK time</span>
+  <button type="button" id="clearFilters">Reset filters</button>
 </div>
 
 <div class="plotter-target-status" id="plotterTargetStatus" role="status" hidden></div>
@@ -787,6 +797,17 @@
     <div id="map"></div>
 
     <div class="map-ctrl-group">
+      <button class="map-ctrl-btn" type="button" id="trainSearchToggle" data-tip="Find trains" aria-label="Find trains" aria-expanded="false" aria-controls="trainSearchPanel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+        </svg>
+      </button>
+      <button class="map-ctrl-btn" id="boardToggle" type="button" data-tip="Reported delays and network details" aria-label="Reported delays and network details" aria-controls="serviceBoard">
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg>
+      </button>
+      <button class="map-ctrl-btn" id="fitTrains" type="button" data-tip="Fit filtered trains" aria-label="Fit filtered trains" >
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      </button>
       <button class="map-ctrl-btn" type="button" id="wallboardBtn" data-tip="Wallboard" onclick="toggleWallboard()" aria-label="Toggle wallboard">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4"/>
@@ -805,6 +826,28 @@
       </button>
     </div>
 
+
+    <section class="plotter-search" id="trainSearchPanel" aria-labelledby="trainSearchHeading" hidden>
+      <div class="plotter-search-heading">
+        <h2 id="trainSearchHeading">Find trains</h2>
+        <button class="map-ctrl-btn" type="button" id="trainSearchClose" aria-label="Close train search" title="Close train search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="trainSearchForm" class="plotter-search-form" role="search" aria-label="Live trains">
+        <label>Headcode <input name="headcode" type="search" placeholder="e.g. 1A23" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+        <label>Current signalling area <input name="area" type="search" placeholder="Name or code" maxlength="80" autocomplete="off"></label>
+        <label>Scheduled origin <input name="origin" type="search" placeholder="Origin name" maxlength="100" autocomplete="off"></label>
+        <label>Scheduled destination <input name="destination" type="search" placeholder="Destination name" maxlength="100" autocomplete="off"></label>
+        <div class="plotter-search-actions">
+          <button class="plotter-search-submit" type="submit">Search</button>
+          <button class="plotter-search-clear" type="reset">Clear</button>
+        </div>
+      </form>
+      <p class="plotter-search-status" id="trainSearchStatus" role="status">Search using any of the fields above.</p>
+      <ul class="plotter-search-results" id="trainSearchResults" aria-label="Matching trains"></ul>
+    </section>
+
     <div class="tracks-legend" id="tracksLegend">
       <div class="tracks-legend-title">Loading gauge</div>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#C0392B;height:5px"></span>W12 — highest gauge</div>
@@ -821,6 +864,11 @@
     <aside class="train-inspector" id="trainInspector" aria-label="Selected train trajectory" aria-live="polite">
       <button class="train-inspector-close" type="button" onclick="closeTrainInspector()" aria-label="Close selected train">&#x2715;</button>
       <div class="train-inspector-label">Selected train / observed trajectory</div>
+      <div class="tracker-controls">
+        <button type="button" id="followTrain" aria-pressed="false">Track train</button>
+        <button type="button" id="resumeTracking" hidden>Resume</button>
+        <p id="trackingStatus" hidden></p>
+      </div>
       <div id="detailBody"></div>
     </aside>
 
@@ -849,45 +897,36 @@
     </div>
   </div>
 
-  <aside class="twin-rail" aria-label="Operational intelligence rail">
+  <aside class="twin-rail" id="serviceBoard" aria-label="Reported delays and network details">
     <header class="twin-rail-head">
-      <div><span>National twin</span><strong>Operational state</strong></div>
+      <strong>Reported delays <span id="delayCount">—</span></strong>
+      <button class="map-ctrl-btn" id="closeBoard" type="button" data-tip="Close panel" aria-label="Close panel" >
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
     </header>
-
-    <section class="twin-module twin-health">
-      <div class="twin-module-title"><span>01</span> Data confidence</div>
-      <div class="health-primary">
-        <span id="twinHealthDot" class="health-dot waiting"></span>
-        <div><strong id="twinHealthState">Synchronising</strong><small id="twinHealthNote">Waiting for a network state</small></div>
-      </div>
-      <div class="health-grid">
-        <div><span>Feed age</span><strong id="twinFeedAge">--</strong></div>
-        <div><span>Mapped</span><strong id="twinMapped">--</strong></div>
-        <div><span>TD areas</span><strong id="twinAreas">--</strong></div>
-      </div>
-    </section>
-
+    <div class="board-key"><span>Train · Latest berth</span><span>Delay · Report time</span></div>
+    <ul id="delayList"><li class="board-empty">Waiting for timing reports…</li></ul>
     <section class="twin-module">
-      <div class="twin-module-title"><span>02</span> State freshness</div>
+      <div class="twin-module-title">Age of mapped observations</div>
       <div class="freshness-bar" aria-hidden="true"><i id="freshNow"></i><i id="freshAgeing"></i><i id="freshStale"></i></div>
       <div class="freshness-key">
         <div><i class="fresh"></i><span>Recent &lt;2m</span><strong id="freshNowCount">0</strong></div>
-        <div><i class="ageing"></i><span>Ageing 2–10m</span><strong id="freshAgeingCount">0</strong></div>
-        <div><i class="stale"></i><span>Stale &gt;10m</span><strong id="freshStaleCount">0</strong></div>
+        <div><i class="ageing"></i><span>2–&lt;10m</span><strong id="freshAgeingCount">0</strong></div>
+        <div><i class="stale"></i><span>10m+ or unknown</span><strong id="freshStaleCount">0</strong></div>
       </div>
     </section>
 
     <section class="twin-module twin-sectors">
-      <div class="twin-module-title"><span>03</span> Active control sectors</div>
+      <div class="twin-module-title">Busiest signalling areas</div>
       <div id="twinAreaList" class="twin-area-list"><div class="twin-empty">Awaiting area activity...</div></div>
     </section>
 
     <section class="twin-module twin-transitions">
-      <div class="twin-module-title"><span>04</span> Latest transitions</div>
+      <div class="twin-module-title">Latest berth changes</div>
       <div id="twinEventList" class="twin-event-list"><div class="twin-empty">No transitions observed yet.</div></div>
     </section>
 
-    <footer class="twin-rail-foot"><span>MODEL</span> TD berth occupancy + SMART geospatial resolution</footer>
+    <footer class="twin-rail-foot">Position estimates use signalling berths. Times are shown in UK local time.</footer>
   </aside>
 </div><!-- /app-shell -->
 
@@ -899,6 +938,7 @@
 <script src="data/uk-boundary.js?v=20260912-coast2"></script>
 <script src="data/berth-quality.js?v=20261128-smart1"></script>
 <script src="assets/rail-position.js?v=20260912-coast2"></script>
+<script src="assets/td-area-names.js"></script>
 <script>
 'use strict';
 
@@ -1186,7 +1226,7 @@ const trainMk    = new Map();    // headcode → L.Marker
 const visibleTrains = new Set(); // headcodes currently rendered in trainLayer
 const activeFilters = new Set(TYPE_KEYS);
 const plotterParams = new URLSearchParams(location.search);
-const linkedHeadcode = (plotterParams.get('train') || '').trim().toUpperCase();
+let linkedHeadcode = (plotterParams.get('train') || '').trim().toUpperCase();
 let pendingLinkedTrain = /^[A-Z0-9]{4}$/.test(linkedHeadcode);
 let selectedHc   = null;
 let linkedReportingMarker = null;
@@ -1227,7 +1267,7 @@ function makeIcon(hc, type, delay, delayStatus) {
 
 // ── Visibility logic ─────────────────────────────────────────────────────────
 function shouldShow(hc, t) {
-  return hc === selectedHc || activeFilters.has(t.type);
+  return hc === selectedHc || (activeFilters.has(t.type) && matchesTrainSearch(hc, t));
 }
 
 function setMarkerVisibility(hc, show) {
@@ -1241,6 +1281,11 @@ function setMarkerVisibility(hc, show) {
 function setSelectedTrainMarker(hc) {
   const previous = selectedHc;
   selectedHc = hc;
+  if (previous !== hc) {
+    for (const button of delayList.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.service === hc));
+    }
+  }
   if (previous && previous !== hc) {
     if (previous === linkedHeadcode) setLinkedReportingMarker(null);
     const marker = trainMk.get(previous);
@@ -1312,8 +1357,10 @@ function applyState(incomingTrains) {
   }
 
   trainData = newTrains;
+  observedTrains = corrected;
   lastUpdate = new Date();
-  if (pendingLinkedTrain || (selectedHc && selectedHc === linkedHeadcode)) focusLinkedTrain(corrected);
+  if (tracking) refreshTrackedTrain(corrected);
+  else if (pendingLinkedTrain || (selectedHc && selectedHc === linkedHeadcode)) focusLinkedTrain(corrected);
   else if (selectedHc) {
     const selected = corrected[selectedHc];
     if (selected) selectTrain(selectedHc, selected);
@@ -1361,14 +1408,17 @@ function refreshUI() {
   setText('kpiRate', firstData ? moveTimes.length : '—');
   setText('kpiAreas', `${areas.size} TD areas active`);
   if (lastUpdate) {
-    setText('kpiUpdated', lastUpdate.toLocaleTimeString('en-GB'));
-    setText('statUpdated', 'Updated ' + lastUpdate.toLocaleTimeString('en-GB'));
+    setText('kpiUpdated', lastUpdate.toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }));
+    setText('statUpdated', 'Updated ' + lastUpdate.toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }));
   }
   renderSpark(total);
   renderMix(counts, total);
   renderTwinAreas(areas);
   renderTwinEvents();
   refreshTwinTelemetry(areas);
+  updateDelayBoard();
+  updateConnection();
+  if (!trainSearchPanel.hidden) renderTrainSearch();
 
   // Update filter counts
   for (const k of TYPE_KEYS) {
@@ -1482,6 +1532,7 @@ function renderAreas(areas) {
 
 // A representative location name for a TD area, from the trains inside it
 function areaExampleName(td) {
+  if (TD_NAMES[td]) return TD_NAMES[td];
   for (const t of Object.values(trainData)) {
     if (t.td === td && t.name) return t.name;
   }
@@ -1489,6 +1540,7 @@ function areaExampleName(td) {
 }
 
 function flyToArea(td) {
+  pauseTracking();
   let n = 0, latSum = 0, lonSum = 0;
   for (const t of Object.values(trainData)) {
     if (t.td === td) { n++; latSum += t.lat; lonSum += t.lon; }
@@ -1702,30 +1754,6 @@ function refreshTwinTelemetry(areasArg) {
   setWidth('freshNow', recent / total * 100);
   setWidth('freshAgeing', ageing / total * 100);
   setWidth('freshStale', stale / total * 100);
-  setText('twinMapped', values.length || '--');
-  setText('twinAreas', areaCount || '--');
-
-  const feedAge = lastUpdate ? Math.max(0, now - lastUpdate.getTime()) : null;
-  setText('twinFeedAge', feedAge === null ? '--' : (feedAge < 1000 ? '<1s' : `${Math.floor(feedAge / 1000)}s`));
-  const dot = document.getElementById('twinHealthDot');
-  const state = document.getElementById('twinHealthState');
-  const note = document.getElementById('twinHealthNote');
-  if (dot && state && note) {
-    if (feedAge === null) {
-      dot.className = 'health-dot waiting';
-      state.textContent = 'Synchronising';
-      note.textContent = 'Waiting for a network state';
-    } else if (feedAge < 15000) {
-      dot.className = 'health-dot good';
-      state.textContent = 'Network state live';
-      note.textContent = `${recent.toLocaleString()} recent berth states`;
-    } else {
-      dot.className = 'health-dot degraded';
-      state.textContent = 'Feed ageing';
-      note.textContent = `No state received for ${Math.floor(feedAge / 1000)} seconds`;
-    }
-  }
-
   const ticker = document.getElementById('twinTicker');
   if (ticker) {
     const latest = moveLog[0];
@@ -1747,10 +1775,9 @@ function resetNationalView() {
 }
 
 function fitActiveNetwork() {
-  const points = Object.values(trainData)
-    .filter(t => Number.isFinite(t.lat) && Number.isFinite(t.lon))
-    .map(t => [t.lat, t.lon]);
-  if (!points.length) return showToast('Waiting for mapped train states');
+  pauseTracking();
+  const points = [...visibleTrains].map(code => trainMk.get(code).getLatLng());
+  if (!points.length) return showToast('No mapped trains match the filters');
   map.fitBounds(points, { padding: [54, 54], maxZoom: 10, animate: true });
 }
 
@@ -1778,6 +1805,8 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 setInterval(() => {
+  if (tracking) renderTrackingStatus();
+  updateConnection();
   refreshTwinTelemetry();
   renderTwinEvents();
 }, 1000);
@@ -1789,27 +1818,125 @@ function relTime(ms) {
   return Math.round(s / 60) + 'm';
 }
 
+const followButton = document.getElementById('followTrain');
+const trackingStatus = document.getElementById('trackingStatus');
+let tracking = null;
+
+function renderTrackingStatus() {
+  const train = observedTrains[selectedHc];
+  followButton.disabled = !tracking && (!train || train.cancelled || train.terminated);
+  followButton.setAttribute('aria-pressed', String(Boolean(tracking)));
+  followButton.textContent = tracking ? 'Stop tracking' : 'Track train';
+  document.getElementById('resumeTracking').hidden = !tracking?.paused;
+  trackingStatus.hidden = !tracking;
+  if (!tracking) return;
+  let message = 'Following ' + tracking.code;
+  if (document.body.dataset.feedState !== 'connected' || Date.now() - lastUpdate > 15000) {
+    message = 'Feed interrupted · Waiting for updates';
+  } else if (!train) {
+    message = 'Waiting for ' + tracking.code + ' to reappear';
+  } else if (!trainMk.has(tracking.code) && !linkedReportingMarker) {
+    message = 'Waiting for a mapped berth';
+  } else if (linkedReportingMarker) {
+    message += ' · Approximate reporting location';
+  } else {
+    message += ' · ' + (train.name || [train.td, train.berth].join(' / '));
+  }
+  if (tracking.paused) message = 'Map paused · ' + message;
+  if (trackingStatus.textContent !== message) trackingStatus.textContent = message;
+}
+
+function stopTracking() {
+  if (!tracking) return;
+  tracking = null;
+  renderTrackingStatus();
+}
+
+function pauseTracking() {
+  if (!tracking) return;
+  tracking.paused = true;
+  renderTrackingStatus();
+}
+
+function followPosition() {
+  if (!tracking) return;
+  const marker = trainMk.get(tracking.code) || linkedReportingMarker;
+  const position = marker?.getLatLng();
+  if (!position) tracking.position = null;
+  else if (!tracking.paused && !tracking.position?.equals(position)) {
+    flyTo(tracking.code, Boolean(tracking.position));
+    tracking.position = position;
+  }
+  renderTrackingStatus();
+}
+
+function refreshTrackedTrain(trains) {
+  const train = trains[tracking.code];
+  const changed = train?.uid && tracking.uid && train.uid !== tracking.uid;
+  if (changed || train?.cancelled || train?.terminated) {
+    const reason = changed ? 'service identity changed' : train.cancelled ? 'service cancelled' : 'service terminated';
+    const code = tracking.code;
+    closeTrainInspector();
+    setPlotterTargetStatus('Tracking stopped for ' + code + ' · ' + reason);
+    return;
+  }
+  if (!train) {
+    setLinkedReportingMarker(null);
+    setSelectedTrainMarker(tracking.code);
+    highlightTrajectory(null);
+    setPlotterTargetStatus('');
+    document.getElementById('detailBody').textContent = tracking.code + ' · No current observation';
+  } else {
+    if (train.uid) tracking.uid = train.uid;
+    focusLinkedTrain(trains);
+  }
+  followPosition();
+}
+
+followButton.addEventListener('click', () => {
+  if (tracking) {
+    const missing = !observedTrains[selectedHc];
+    stopTracking();
+    if (missing) closeTrainInspector();
+    return;
+  }
+  const train = observedTrains[selectedHc];
+  if (!train || train.cancelled || train.terminated) return;
+  linkedHeadcode = selectedHc;
+  pendingLinkedTrain = false;
+  tracking = { code: selectedHc, uid: train.uid, position: null, paused: false };
+  refreshTrackedTrain(observedTrains);
+});
+document.getElementById('resumeTracking').addEventListener('click', () => {
+  if (!tracking) return;
+  tracking.paused = false;
+  tracking.position = null;
+  followPosition();
+});
+map.on('dragstart', pauseTracking);
+
 function selectTrain(hc, t) {
+  if (tracking && tracking.code !== hc) stopTracking();
   if (pendingLinkedTrain && hc !== linkedHeadcode) {
     pendingLinkedTrain = false;
     setPlotterTargetStatus('');
   }
   setSelectedTrainMarker(hc);
+  renderTrackingStatus();
   const cfg = TYPES[t.type] || TYPES.special;
   const mapped = trainMk.has(hc);
   const approximate = hc === linkedHeadcode && Boolean(linkedReportingMarker);
   const trajectory = trainTrajectories.get(hc) || [];
   highlightTrajectory(hc);
-  const time = t.ts ? new Date(t.ts).toLocaleTimeString('en-GB') : '—';
+  const time = t.ts ? new Date(t.ts).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }) : '—';
   const speed = lastObservedSpeed(hc);
-  const speedDetail = speed ? `${speed.elapsed} � ${speed.confidence}` : 'Awaiting two distinct mapped berths';
   const speedMeta = speed ? speed.elapsed + ' / ' + speed.confidence : 'Awaiting two distinct mapped berths';
 
   document.body.classList.add('train-selected');
   document.getElementById('trainInspector').classList.add('open');
   const body = document.getElementById('detailBody');
   body.innerHTML = `
-    <div class="detail-hc" style="color:${cfg.color}">${hc}</div>
+    <div class="detail-hc" style="color:var(--ri-signal)">${esc(hc)}</div>
     <div class="detail-type-badge" style="background:${cfg.bg};color:${cfg.color}">${trainTypeIcon(cfg)}${cfg.label}</div>
     ${mapped ? '' : `<p class="detail-map-status">${approximate
       ? 'The marker shows the reporting location. The exact berth position is unavailable.'
@@ -1818,21 +1945,22 @@ function selectTrain(hc, t) {
       <span>Last observed segment speed</span>
       <strong>${speed ? `${speed.mph}<small>mph</small>` : '-'}</strong>
       <small>${speedMeta}</small>
-      ${speed ? `<em>${esc(speed.from)}  ${esc(speed.to)}</em>` : ''}
       ${speed ? `<div class="speed-route">${esc(speed.from)} to ${esc(speed.to)}</div>` : ''}
     </div>
 
+    ${t.scheduledOrigin ? `<div class="detail-row"><span>Origin</span><span>${esc(t.scheduledOrigin)}</span></div>` : ""}
+    ${t.scheduledDestination ? `<div class="detail-row"><span>Destination</span><span>${esc(t.scheduledDestination)}</span></div>` : ""}
     <div class="detail-row"><span>Timetable variation</span><span style="color:${t.delayStatus === 'LATE' ? 'var(--red)' : t.delayStatus === 'EARLY' ? '#00a550' : 'var(--text-2)'};font-weight:${typeof t.delay === 'number' ? '700' : '400'}">${typeof t.delay === 'number' ? `${t.delay > 0 ? '+' : ''}${t.delay} min${t.delayStatus ? ' — ' + esc(t.delayStatus) : ''}` : '—'}</span></div>
     <div class="detail-row"><span>Last event</span><span>${t.eventType ? esc(t.eventType) : '—'}</span></div>
     <div class="detail-row"><span>Platform</span><span>${t.platform ? esc(t.platform) : '—'}</span></div>
-    <div class="detail-row"><span>Planned time</span><span>${t.planned ? new Date(t.planned).toLocaleTimeString('en-GB') : '—'}</span></div>
-    <div class="detail-row"><span>Actual time</span><span>${t.actual ? new Date(t.actual).toLocaleTimeString('en-GB') : '—'}</span></div>
+    <div class="detail-row"><span>Planned time</span><span>${t.planned ? new Date(t.planned).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }) : '—'}</span></div>
+    <div class="detail-row"><span>Actual time</span><span>${t.actual ? new Date(t.actual).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }) : '—'}</span></div>
     <div class="detail-row"><span>Next checkpoint</span><span>${t.nextRunMin != null ? t.nextRunMin + ' min' : '—'}</span></div>
     <div class="detail-row"><span>Location</span><span>${esc(t.name || 'Unknown')}</span></div>
     <div class="detail-row"><span>TD Area</span><span>${esc(t.td || '—')}</span></div>
     <div class="detail-row"><span>Berth</span><span>${esc(t.berth || '—')}</span></div>
     <div class="detail-row"><span>Last seen</span><span>${time}</span></div>
-    <div class="detail-row"><span>Observed since</span><span>${trajectory.length ? new Date(trajectory[0].observedAt).toLocaleTimeString('en-GB') : time}</span></div>
+    <div class="detail-row"><span>Observed since</span><span>${trajectory.length ? new Date(trajectory[0].observedAt).toLocaleTimeString('en-GB', { timeZone: 'Europe/London' }) : time}</span></div>
     <div class="detail-row"><span>Trajectory states</span><span>${trajectory.length}</span></div>
     <div class="detail-row"><span>Position quality</span><span>${esc(t.positionLabel || 'Location unverified')}</span></div>
     <div class="detail-row"><span>Coordinates</span><span>${mapped ? t.lat.toFixed(4) + ', ' + t.lon.toFixed(4) : 'Unavailable'}</span></div>
@@ -1846,6 +1974,7 @@ function selectTrain(hc, t) {
 }
 
 function closeTrainInspector(keepPending = false) {
+  stopTracking();
   if (!keepPending && selectedHc === linkedHeadcode) {
     pendingLinkedTrain = false;
     setPlotterTargetStatus('');
@@ -1857,6 +1986,7 @@ function closeTrainInspector(keepPending = false) {
 }
 
 function fitTrajectory(hc) {
+  pauseTracking();
   const points = trainTrajectories.get(hc) || [];
   if (!points.length) return;
   highlightTrajectory(hc);
@@ -1869,10 +1999,16 @@ function fitTrajectory(hc) {
   showToast(`${hc}: showing ${points.length} observed berth states`);
 }
 
-function flyTo(hc) {
+function flyTo(hc, preserveZoom = false) {
   const mk = trainMk.get(hc) || (hc === linkedHeadcode ? linkedReportingMarker : null);
   if (!mk) return;
-  map.flyTo(mk.getLatLng(), Math.max(map.getZoom(), 12), { duration: 0.8 });
+  const zoom = preserveZoom ? map.getZoom() : Math.max(map.getZoom(), 12);
+  const width = map.getSize().x;
+  const inspector = document.getElementById('trainInspector');
+  const point = map.project(mk.getLatLng(), zoom);
+  if (width < 600) point.y += inspector.offsetHeight / 2 - 28;
+  else point.x -= inspector.offsetWidth / 2;
+  map.flyTo(map.unproject(point, zoom), zoom, { duration: 0.8 });
 }
 
 function setPlotterTargetStatus(message) {
@@ -1924,11 +2060,11 @@ function focusLinkedTrain(trains) {
   const approximate = !mapped && reportingLocation && pointInUkBoundary(reportingLocation.lat, reportingLocation.lon);
   const reportingLocationChanged = setLinkedReportingMarker(approximate ? reportingLocation : null, train.type);
   selectTrain(linkedHeadcode, train);
-  pendingLinkedTrain = !mapped;
+  pendingLinkedTrain = !tracking && !mapped;
   setPlotterTargetStatus(mapped ? '' : approximate
     ? `${linkedHeadcode} near ${reportingLocation.name} · Approximate reporting location`
     : `The current berth for ${linkedHeadcode} has no checked map position.`);
-  if ((mapped && wasWaiting) || reportingLocationChanged) {
+  if (!tracking && ((mapped && wasWaiting) || reportingLocationChanged)) {
     map.invalidateSize({ pan: false });
     flyTo(linkedHeadcode);
   }
@@ -2038,7 +2174,7 @@ function toggleMapFilter(type) {
     button.classList.toggle('active', turningOn);
     button.setAttribute('aria-pressed', String(turningOn));
   }
-  if (!turningOn && selectedHc && trainData[selectedHc]?.type === type) {
+  if (!turningOn && selectedHc && observedTrains[selectedHc]?.type === type) {
     closeTrainInspector();
   }
   applyFilters();
@@ -2059,6 +2195,196 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+
+const trainSearchPanel = document.getElementById('trainSearchPanel');
+const trainSearchToggle = document.getElementById('trainSearchToggle');
+const trainSearchForm = document.getElementById('trainSearchForm');
+const trainSearchStatus = document.getElementById('trainSearchStatus');
+const trainSearchResults = document.getElementById('trainSearchResults');
+let observedTrains = {};
+let searchCriteria = null;
+let renderedSearchResults = '';
+
+function normaliseSearch(value) {
+  return String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function matchesTrainSearch(headcode, train) {
+  if (!searchCriteria) return true;
+  const { headcode: code, origin, destination, area } = searchCriteria;
+  const td = normaliseSearch(train.td);
+  const areaName = normaliseSearch(TD_NAMES[String(train.td).toUpperCase()]);
+  return (!code || normaliseSearch(headcode).startsWith(code)) &&
+    (!origin || normaliseSearch(train.scheduledOrigin).includes(origin)) &&
+    (!destination || normaliseSearch(train.scheduledDestination).includes(destination)) &&
+    (!area || td === area || (area.length > 2 && areaName.includes(area)));
+}
+
+function matchingTrains() {
+  return Object.entries(observedTrains).filter(([headcode, train]) =>
+    /^[A-Z0-9]{4}$/.test(headcode) && activeFilters.has(train.type) && matchesTrainSearch(headcode, train));
+}
+
+function renderTrainSearch() {
+  const matches = searchCriteria ? matchingTrains() : [];
+  const mapped = matches.filter(([headcode]) => trainMk.has(headcode)).length;
+  let status = 'Search using any of the fields above.';
+  if (searchCriteria) {
+    const { origin, destination } = searchCriteria;
+    const hasRouteCoverage = (!origin && !destination) || Object.values(observedTrains).some(train =>
+      (!origin || train.scheduledOrigin) && (!destination || train.scheduledDestination));
+    if (!lastUpdate) status = 'Waiting for train data…';
+    else if (!hasRouteCoverage && Object.keys(observedTrains).length) status = 'Scheduled route data is unavailable in the current feed.';
+    else if (!matches.length) status = 'No matching trains in the current feed.';
+    else status = matches.length + (matches.length === 1 ? ' train' : ' trains') + ' found · ' + mapped + ' on map';
+    if (lastUpdate && hasRouteCoverage && (origin || destination)) status += ' Route search uses known schedules only.';
+  }
+  if (trainSearchStatus.textContent !== status) trainSearchStatus.textContent = status;
+  const markup = matches.sort(([a], [b]) => a.localeCompare(b)).map(([headcode, train]) => {
+    const cfg = TYPES[train.type] || TYPES.special;
+    const areaCode = String(train.td || '').toUpperCase();
+    const route = train.scheduledOrigin || train.scheduledDestination
+      ? (train.scheduledOrigin || 'Unknown origin') + ' → ' + (train.scheduledDestination || 'Unknown destination')
+      : 'Scheduled route unavailable';
+    const context = [cfg.label, TD_NAMES[areaCode], areaCode, trainMk.has(headcode) ? '' : 'No mapped berth']
+      .filter(Boolean).join(' · ');
+    return '<li><button type="button" data-headcode="' + headcode + '"><b>' + headcode +
+      '</b><span>' + esc(route) + '<small>' + esc(context) + '</small></span></button></li>';
+  }).join('');
+  if (markup === renderedSearchResults) return;
+  const focused = trainSearchResults.contains(document.activeElement) ? document.activeElement.dataset.headcode : '';
+  renderedSearchResults = markup;
+  trainSearchResults.innerHTML = markup;
+  if (focused) {
+    const nextFocus = trainSearchResults.querySelector('[data-headcode="' + focused + '"]') || trainSearchForm.elements.headcode;
+    nextFocus.focus({ preventScroll: true });
+  }
+}
+
+function toggleTrainSearch(open) {
+  trainSearchPanel.hidden = !open;
+  trainSearchToggle.setAttribute('aria-expanded', String(open));
+  if (open) {
+    if (tabletLayout.matches) showBoard(false);
+    renderTrainSearch();
+    trainSearchForm.elements.headcode.focus();
+  } else {
+    trainSearchToggle.focus();
+  }
+}
+
+function applyTrainSearch(criteria) {
+  closeTrainInspector();
+  pendingLinkedTrain = false;
+  setPlotterTargetStatus('');
+  searchCriteria = criteria;
+  trainSearchToggle.classList.toggle('active', Boolean(criteria));
+  applyFilters();
+  if (!criteria) return;
+  const points = matchingTrains().map(([headcode]) => trainMk.get(headcode)?.getLatLng()).filter(Boolean);
+  if (points.length === 1) map.flyTo(points[0], Math.max(map.getZoom(), 12));
+  else if (points.length > 1) map.fitBounds(points, { padding: [45, 45], maxZoom: 12 });
+}
+
+trainSearchToggle.addEventListener('click', () => toggleTrainSearch(trainSearchPanel.hidden));
+document.getElementById('trainSearchClose').addEventListener('click', () => toggleTrainSearch(false));
+trainSearchPanel.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    toggleTrainSearch(false);
+  }
+});
+trainSearchForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const criteria = Object.fromEntries(Array.from(new FormData(trainSearchForm),
+    ([field, value]) => [field, normaliseSearch(value)]));
+  applyTrainSearch(Object.values(criteria).some(Boolean) ? criteria : null);
+});
+trainSearchForm.addEventListener('reset', () => applyTrainSearch(null));
+trainSearchResults.addEventListener('click', event => {
+  const headcode = event.target.closest('button[data-headcode]')?.dataset.headcode;
+  openService(headcode);
+});
+
+const board = document.getElementById('serviceBoard');
+const boardToggle = document.getElementById('boardToggle');
+const delayList = document.getElementById('delayList');
+const tabletLayout = matchMedia('(max-width: 1050px)');
+
+function showBoard(open) {
+  board.hidden = !open;
+  boardToggle.setAttribute('aria-expanded', String(open));
+  boardToggle.classList.toggle('active', open);
+  if (open && tabletLayout.matches && !trainSearchPanel.hidden) toggleTrainSearch(false);
+  map.invalidateSize({pan: false});
+}
+
+function openService(headcode) {
+  if (!observedTrains[headcode]) return;
+  closeTrainInspector();
+  if (tabletLayout.matches) showBoard(false);
+  if (!trainSearchPanel.hidden) toggleTrainSearch(false);
+  linkedHeadcode = headcode;
+  pendingLinkedTrain = true;
+  focusLinkedTrain(observedTrains);
+}
+
+let renderedDelays = '';
+function updateDelayBoard() {
+  const delayed = matchingTrains().filter(([, train]) =>
+    !train.cancelled && !train.terminated && !train.offRoute && train.delayStatus === 'LATE' &&
+    Number.isFinite(train.delay) && train.delay > 0
+  ).sort(([a, first], [b, second]) => second.delay - first.delay || a.localeCompare(b));
+  setText('delayCount', lastUpdate ? delayed.length : '—');
+  const rows = delayed.map(([code, train]) => {
+    const area = TD_NAMES[train.td] || train.td;
+    const name = train.name && train.name !== 'Unknown berth' ? train.name : area;
+    const report = train.delayTs ? new Date(train.delayTs).toLocaleTimeString('en-GB', {
+      timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit'
+    }) : '—';
+    const detail = [train.td, train.berth].filter(Boolean).join(' / ');
+    const label = trainMk.has(code) ? detail : detail + ' · Unmapped';
+    return '<li><button type="button" data-service="' + code + '" aria-pressed="' + (selectedHc === code) + '">' +
+      '<b>' + code + '</b><span>' + esc(name || 'Unknown location') + '<small>' + esc(label) + '</small></span>' +
+      '<span class="delay-value">+' + train.delay + ' min<small>' + report + '</small></span></button></li>';
+  }).join('');
+  const empty = lastUpdate ? 'No reported delays match these filters.' : 'Waiting for timing reports…';
+  const markup = rows || '<li class="board-empty">' + empty + '</li>';
+  if (renderedDelays === markup) return;
+  const focusedCode = delayList.contains(document.activeElement) && document.activeElement.dataset.service;
+  delayList.innerHTML = markup;
+  renderedDelays = markup;
+  if (focusedCode) delayList.querySelector('[data-service="' + focusedCode + '"]')?.focus({preventScroll:true});
+}
+
+function updateConnection() {
+  const elapsed = lastUpdate ? Math.floor((Date.now() - lastUpdate.getTime()) / 1000) : null;
+  const connected = document.body.dataset.feedState === 'connected';
+  const live = connected && elapsed !== null && elapsed < 15;
+  const label = live ? (plotterParams.get('feed') === 'mock' ? 'Demo feed' : 'Connected') :
+    connected ? 'Feed delayed' : document.body.dataset.feedLabel || 'Connecting…';
+  const status = document.getElementById('feedSummary');
+  status.classList.toggle('current', live);
+  status.textContent = label + (elapsed === null ? '' : ' · ' + elapsed + 's ago');
+}
+
+boardToggle.addEventListener('click', () => showBoard(board.hidden));
+document.getElementById('closeBoard').addEventListener('click', () => showBoard(false));
+tabletLayout.addEventListener('change', () => showBoard(!tabletLayout.matches));
+delayList.addEventListener('click', event => openService(event.target.closest('[data-service]')?.dataset.service));
+document.getElementById('fitTrains').addEventListener('click', fitActiveNetwork);
+document.getElementById('clearFilters').addEventListener('click', () => {
+  for (const type of TYPE_KEYS) activeFilters.add(type);
+  document.querySelectorAll('.twin-filter').forEach(button => {
+    button.classList.add('active');
+    button.setAttribute('aria-pressed', 'true');
+  });
+  trainSearchForm.reset();
+  fitActiveNetwork();
+});
+showBoard(!tabletLayout.matches);
 
 // ── Init ─────────────────────────────────────────────────────────────────────
 document.querySelectorAll('.twin-filter').forEach(button => button.setAttribute('aria-pressed', 'true'));
