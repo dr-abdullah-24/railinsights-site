@@ -713,6 +713,32 @@
     #tracksLegend summary { cursor:pointer; font:500 13px var(--font); margin:0; }
     #tracksLegend .tracks-legend-row { margin-top:6px; font-size:12px; }
     .train-selected #tracksLegend { display:none !important; }
+    #heatLegend {
+      position:absolute; z-index:465; top:16px; right:62px; padding:9px 12px;
+      color:#f4faf6; background:#0b1310f2; border:1px solid #415247; border-radius:6px;
+      font:500 12px/1.4 var(--font); pointer-events:none;
+    }
+    #heatLegend strong { font-size:14px; }
+    #heatCount { display:block; color:#bad1c5; }
+    .heat-scale { display:flex; align-items:center; gap:7px; margin-top:4px; }
+    .heat-scale i { width:92px; height:6px; border-radius:4px; background:linear-gradient(90deg,#3163ff,#0dddeb,#ffe041,#ff4f34); }
+    #map.density-mode .train-marker:not(.train-marker-selected,:hover,:focus-visible) .train-pill {
+      visibility:hidden;
+    }
+    #map.density-mode .train-marker:not(.train-marker-selected,:hover,:focus-visible)::before {
+      content:''; position:absolute; top:5px; left:calc(var(--anchor-x,20px) - 4px);
+      width:8px; height:8px; box-sizing:border-box; background:#11221c; border:1.5px solid white;
+      border-radius:50%; box-shadow:0 0 0 6px transparent; pointer-events:auto;
+    }
+    #map.density-mode .train-marker:has(.train-type-icon) { --anchor-x:27px; }
+    @media(max-width:960px) {
+      #heatLegend { top:94px; right:10px; }
+    }
+    @media(max-width:600px) {
+      .live-operations .map-ctrl-group { max-width:calc(100% - 64px); flex-wrap:wrap; }
+      #heatLegend { top:96px; right:8px; padding:6px 8px; }
+      .train-selected #heatLegend { display:none; }
+    }
     .tracker-controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
     .tracker-controls button {
       flex:1; min-height:40px; padding:6px 10px; font:600 14px var(--font);
@@ -822,6 +848,13 @@
           <rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4"/>
         </svg>
       </button>
+      <button class="map-ctrl-btn" type="button" id="heatBtn" data-tip="Train density heatmap" aria-label="Train density heatmap" aria-pressed="false" aria-controls="heatLegend">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M3 9C3 4 9 2 14 3s8 5 7 10-4 8-9 8-5-4-7-6S3 11 3 9Z"/>
+          <path d="M7 9c0-3 4-4 7-2s4 5 2 8-5 2-7-1-2-3-2-5Z"/>
+          <circle cx="12" cy="11.5" r="1.6" fill="currentColor"/>
+        </svg>
+      </button>
       <button class="map-ctrl-btn" type="button" id="tracksBtn" data-tip="Railway tracks" onclick="toggleTrackLayer()" aria-label="Toggle railway tracks" aria-pressed="false">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="5" y1="3" x2="5" y2="21"/><line x1="19" y1="3" x2="19" y2="21"/>
@@ -857,6 +890,11 @@
       <ul class="plotter-search-results" id="trainSearchResults" aria-label="Matching trains"></ul>
     </section>
 
+    <aside id="heatLegend" hidden aria-label="Train density at this zoom">
+      <strong>Train density</strong>
+      <span id="heatCount"></span>
+      <div class="heat-scale">Low <i aria-hidden="true"></i> High</div>
+    </aside>
     <details class="tracks-legend" id="tracksLegend" hidden>
       <summary class="tracks-legend-title">Railway tracks</summary>
       <div class="tracks-legend-row"><span style="color:#ffac52">━━</span> Rail</div>
@@ -1305,6 +1343,95 @@ function shouldShow(hc, t) {
   return hc === selectedHc || (activeFilters.has(t.type) && matchesTrainSearch(hc, t));
 }
 
+// Each filtered train contributes one radial weight. A fixed screen radius
+// lets operators move from national clusters to individual stations by zooming.
+const heatButton = document.getElementById('heatBtn');
+const heatLegend = document.getElementById('heatLegend');
+const heatCanvas = document.createElement('canvas');
+heatCanvas.className = 'leaflet-zoom-hide';
+heatCanvas.setAttribute('aria-hidden', 'true');
+const heatPane = map.createPane('trainDensity');
+heatPane.style.zIndex = 420;
+heatPane.style.pointerEvents = 'none';
+let heatFrame = null;
+let heatExpiry;
+
+function scheduleHeatmap() {
+  if (heatLegend.hidden || heatFrame !== null) return;
+  heatFrame = requestAnimationFrame(drawHeatmap);
+}
+
+function drawHeatmap() {
+  heatFrame = null;
+  clearTimeout(heatExpiry);
+  if (heatLegend.hidden) return;
+  const size = map.getSize();
+  const width = Math.ceil(size.x / 3);
+  const height = Math.ceil(size.y / 3);
+  heatCanvas.width = width;
+  heatCanvas.height = height;
+  heatCanvas.style.width = width * 3 + 'px';
+  heatCanvas.style.height = height * 3 + 'px';
+  L.DomUtil.setPosition(heatCanvas, map.containerPointToLayerPoint([0, 0]));
+  const remaining = lastUpdate ? 60000 - (Date.now() - lastUpdate.getTime()) : 0;
+  if (remaining <= 0) {
+    setText('heatCount', 'Waiting for current data');
+    return;
+  }
+  heatExpiry = setTimeout(scheduleHeatmap, remaining);
+  const weights = new Float32Array(width * height);
+  const radius = 14;
+  let count = 0;
+  for (const code of visibleTrains) {
+    const train = trainData[code];
+    if (!train || !activeFilters.has(train.type) || !matchesTrainSearch(code, train)) continue;
+    const point = map.latLngToContainerPoint(trainMk.get(code).getLatLng());
+    if (point.x < 0 || point.x >= size.x || point.y < 0 || point.y >= size.y) continue;
+    count++;
+    const cx = Math.round(point.x / 3);
+    const cy = Math.round(point.y / 3);
+    for (let y = Math.max(0, cy - radius); y <= Math.min(height - 1, cy + radius); y++) {
+      for (let x = Math.max(0, cx - radius); x <= Math.min(width - 1, cx + radius); x++) {
+        const weight = 1 - ((x - cx) ** 2 + (y - cy) ** 2) / (radius * radius);
+        if (weight > 0) weights[y * width + x] += weight * weight;
+      }
+    }
+  }
+  setText('heatCount', count + (count === 1 ? ' train in view' : ' trains in view'));
+  const ctx = heatCanvas.getContext('2d');
+  const pixels = ctx.createImageData(width, height);
+  const stops = [[49, 99, 255], [13, 221, 235], [255, 224, 65], [255, 79, 52]];
+  for (let i = 0; i < weights.length; i++) {
+    const weight = weights[i];
+    if (!weight) continue;
+    const value = Math.min(3, Math.log2(1 + weight));
+    const lower = Math.min(2, Math.floor(value));
+    for (let c = 0; c < 3; c++) {
+      const start = stops[lower][c];
+      pixels.data[4 * i + c] = start + (stops[lower + 1][c] - start) * (value - lower);
+    }
+    pixels.data[4 * i + 3] = Math.min(220, 175 * Math.sqrt(weight));
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+heatButton.addEventListener('click', () => {
+  const enabled = heatLegend.hidden;
+  heatLegend.hidden = !enabled;
+  heatButton.setAttribute('aria-pressed', String(enabled));
+  heatButton.classList.toggle('active', enabled);
+  map.getContainer().classList.toggle('density-mode', enabled);
+  if (enabled) {
+    heatPane.appendChild(heatCanvas);
+    map.on('moveend resize', scheduleHeatmap);
+    scheduleHeatmap();
+  } else {
+    map.off('moveend resize', scheduleHeatmap);
+    clearTimeout(heatExpiry);
+    heatCanvas.remove();
+  }
+});
+
 function setMarkerVisibility(hc, show) {
   const mk = trainMk.get(hc);
   if (!mk) return;
@@ -1419,6 +1546,7 @@ function zOrder(type) {
 
 function refreshUI() {
   const total   = Object.keys(trainData).length;
+  scheduleHeatmap();
   const visible = visibleTrains.size;
 
   // Per-type counts + TD area aggregation
