@@ -858,16 +858,10 @@
     </section>
 
     <details class="tracks-legend" id="tracksLegend" hidden>
-      <summary class="tracks-legend-title">Freight overview · Gauge</summary>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#C0392B;height:5px"></span>W12 — highest gauge</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#E67E22;height:4px"></span>W10 — standard freight</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#8E44AD;height:4px"></span>W9 — Channel Tunnel</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#2980B9;height:4px"></span>GB1 — HS1 continental</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#27AE60;height:3px"></span>W8</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#16A085;height:3px"></span>W7</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#4527A0;height:3px"></span>W6A</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#555555;height:2px"></span>Other freight</div>
-      <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#888888;height:2px;border-top:2px dashed #888;background:none"></span>Proposed</div>
+      <summary class="tracks-legend-title">Railway tracks</summary>
+      <div class="tracks-legend-row"><span style="color:#ffac52">━━</span> Rail</div>
+      <div class="tracks-legend-row"><span style="color:#6ccbe3">━━</span> Metro, light rail and tram</div>
+      <div class="tracks-legend-row"><span style="color:#b6a4ec">━━</span> Other railways</div>
     </details>
 
     <aside class="train-inspector" id="trainInspector" aria-label="Selected train trajectory" aria-live="polite">
@@ -1017,158 +1011,114 @@ if (window.UK_BOUNDARY) {
 }
 
 // ── Rail track layers ─────────────────────────────────────────────────────────
-const GAUGE_STYLES = {
-  W12:          { color: '#C0392B', weight: 5, dash: null },
-  W10:          { color: '#E67E22', weight: 4, dash: null },
-  W9:           { color: '#8E44AD', weight: 4, dash: null },
-  GB1:          { color: '#2980B9', weight: 4, dash: null },
-  W8:           { color: '#27AE60', weight: 3, dash: null },
-  W7:           { color: '#16A085', weight: 3, dash: null },
-  W6A:          { color: '#4527A0', weight: 3, dash: null },
-  other_freight:{ color: '#555555', weight: 2, dash: '5,5' },
-  proposed:     { color: '#888888', weight: 2, dash: '4,6' },
-};
-const DRAW_ORDER = ['proposed','other_freight','W6A','W7','W8','W9','GB1','W10','W12'];
-
-// Group adjacent segments by route and gauge to keep the map responsive.
-let freightLayer = null;
-let loadingTracks = false;
+// The local OSM extract stores projected coordinates in a 2^30 pixel world.
+// Index by zoom-9 cells so a street view only visits nearby lines.
+const indexCell = 2 ** 21;
 const tracksButton = document.getElementById('tracksBtn');
+let trackLayer;
+let loadingTracks = false;
 
-function buildFreightLayer() {
-  const groups = new Map(DRAW_ORDER.map(key => [key, new Map()]));
-  for (const { properties, geometry } of window.FREIGHT_GEOJSON.features) {
-    const routes = groups.get(properties.k);
-    if (!routes || geometry.type !== 'LineString') continue;
-    const name = properties.n || '';
-    if (!routes.has(name)) routes.set(name, []);
-    routes.get(name).push(geometry.coordinates);
-  }
-  const renderer = L.canvas();
-  const layer = L.layerGroup();
-  for (const [key, routes] of groups) {
-    const style = GAUGE_STYLES[key];
-    for (const [name, lines] of routes) {
-      const route = L.polyline(L.GeoJSON.coordsToLatLngs(lines, 1), {
-        renderer, color: style.color, weight: style.weight, opacity: .82, dashArray: style.dash,
-      });
-      if (name) route.bindTooltip(esc(name) + ' · ' + esc(key.replaceAll('_', ' ')), {sticky: true});
-      layer.addLayer(route);
+function indexRailLines(lines) {
+  const cells = new Map();
+  for (const line of lines) {
+    let west = line[1], east = west, north = line[2], south = north;
+    for (let i = 3; i < line.length; i += 2) {
+      line[i] += line[i - 2];
+      line[i + 1] += line[i - 1];
+      west = Math.min(west, line[i]);
+      east = Math.max(east, line[i]);
+      north = Math.min(north, line[i + 1]);
+      south = Math.max(south, line[i + 1]);
+    }
+    const entry = { line, west, east, north, south };
+    for (let x = Math.floor(west / indexCell); x <= Math.floor(east / indexCell); x++) {
+      for (let y = Math.floor(north / indexCell); y <= Math.floor(south / indexCell); y++) {
+        const key = x + y * 512;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(entry);
+      }
     }
   }
-  return layer;
+  return cells;
 }
 
-// Shortbread exposes rail geometry from zoom 8. Keep the simplified
-// loading-gauge network at overview scales only.
-let railDecoder;
-let railErrorAt = 0;
-const RailTiles = L.GridLayer.extend({
-  createTile(coords, done) {
+const RailTracks = L.GridLayer.extend({
+  createTile({ x, y, z }) {
     const tile = document.createElement('canvas');
     const size = this.getTileSize().x;
     tile.width = tile.height = size * 2;
-    const controller = new AbortController();
-    tile.cancelRequest = () => controller.abort();
-    this.drawRailTile(tile, coords, controller.signal).then(() => done(null, tile), error => {
-      if (controller.signal.aborted) return;
-      if (Date.now() - railErrorAt > 60000) {
-        railErrorAt = Date.now();
-        showToast('Some track details are unavailable. Showing the base map.');
+    const ctx = tile.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const scale = 2 ** (z - 22);
+    const left = x * size, top = y * size;
+    const west = (left - 3) / scale, east = (left + size + 3) / scale;
+    const north = (top - 3) / scale, south = (top + size + 3) / scale;
+    const paths = [new Path2D(), new Path2D(), new Path2D()];
+    const drawn = new Set();
+    for (let col = Math.floor(west / indexCell); col <= Math.floor(east / indexCell); col++) {
+      for (let row = Math.floor(north / indexCell); row <= Math.floor(south / indexCell); row++) {
+        const entries = this.options.cells.get(col + row * 512);
+        if (!entries) continue;
+        for (const entry of entries) {
+          if (entry.east < west || entry.west > east || entry.north > south || entry.south < north || drawn.has(entry)) continue;
+          drawn.add(entry);
+          const { line } = entry;
+          const path = paths[line[0]];
+          path.moveTo(line[1] * scale - left, line[2] * scale - top);
+          for (let i = 3; i < line.length; i += 2) {
+            path.lineTo(line[i] * scale - left, line[i + 1] * scale - top);
+          }
+        }
       }
-      done(error, tile);
-    });
+    }
+    ctx.lineWidth = z < 9 ? 1 : z < 14 ? 1.5 : 2;
+    const colours = ['#ffac52', '#6ccbe3', '#b6a4ec'];
+    for (const type of [2, 1, 0]) {
+      ctx.strokeStyle = colours[type];
+      ctx.stroke(paths[type]);
+    }
     return tile;
   },
-
-  async drawRailTile(tile, { x, y, z }, signal) {
-    if (!railDecoder) {
-      railDecoder = Promise.all([
-        import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm'),
-        import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm'),
-      ]).catch(error => {
-        railDecoder = null;
-        throw error;
-      });
-    }
-    const [{ VectorTile }, { default: Pbf }] = await railDecoder;
-    const url = 'https://vector.openstreetmap.org/shortbread_v1/' + z + '/' + x + '/' + y + '.mvt';
-    const response = await fetch(url, { signal });
-    if (response.status === 204) return;
-    if (!response.ok) throw new Error('Rail tile ' + response.status);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const streets = new VectorTile(new Pbf(bytes)).layers.streets;
-    if (!streets) return;
-    const context = tile.getContext('2d');
-    const scale = tile.width / streets.extent;
-    context.scale(scale, scale);
-    context.lineJoin = 'round';
-    context.lineCap = 'round';
-    context.strokeStyle = '#ffac52';
-    // Leaflet enlarges the last native tile above zoom 14. Keep strokes narrow.
-    context.beginPath();
-    for (let i = 0; i < streets.length; i++) {
-      const feature = streets.feature(i);
-      if (feature.type !== 2 || feature.properties.kind !== 'rail') continue;
-      for (const line of feature.loadGeometry()) {
-        if (!line.length) continue;
-        context.moveTo(line[0].x, line[0].y);
-        for (const point of line.slice(1)) context.lineTo(point.x, point.y);
-      }
-    }
-    tile.paintTracks = () => {
-      context.clearRect(0, 0, streets.extent, streets.extent);
-      const enlargement = Math.max(1, map.getZoomScale(map.getZoom(), z));
-      context.lineWidth = (z >= 13 ? 3 : 4) / (scale * enlargement);
-      context.stroke();
-    };
-    tile.paintTracks();
-  },
 });
-const railTiles = new RailTiles({
-  minZoom: 8, maxNativeZoom: 14, maxZoom: 19, updateWhenIdle: true, keepBuffer: 1,
-  bounds: [[49.7, -8.8], [61, 2.1]],
-});
-railTiles.on('tileunload', ({tile}) => tile.cancelRequest());
-
-function updateRailScale() {
-  const enabled = tracksButton.getAttribute('aria-pressed') === 'true';
-  const overview = enabled && map.getZoom() < 8;
-  document.getElementById('tracksLegend').hidden = !overview;
-  if (enabled && !overview) {
-    railTiles.addTo(map);
-    railTiles.getContainer()?.querySelectorAll('canvas').forEach(tile => tile.paintTracks?.());
-  }
-  else map.removeLayer(railTiles);
-  if (overview && freightLayer) freightLayer.addTo(map);
-  else if (freightLayer) map.removeLayer(freightLayer);
-}
-map.on('zoomend', updateRailScale);
 
 function setTracksVisible(visible) {
   tracksButton.classList.toggle('active', visible);
   tracksButton.setAttribute('aria-pressed', String(visible));
-  updateRailScale();
-  if (!visible || freightLayer) return;
+  document.getElementById('tracksLegend').hidden = !visible;
+  if (!visible) {
+    if (trackLayer) map.removeLayer(trackLayer);
+    return;
+  }
+  if (trackLayer) {
+    trackLayer.addTo(map);
+    return;
+  }
   if (loadingTracks) return;
   loadingTracks = true;
   tracksButton.setAttribute('aria-busy', 'true');
   const script = document.createElement('script');
-  script.src = 'data/freight-network.js';
+  script.src = 'data/uk-rail-geometry.js';
   function finish() {
     loadingTracks = false;
     tracksButton.removeAttribute('aria-busy');
-    if (!freightLayer) {
+    if (!trackLayer) {
       setTracksVisible(false);
-      showToast('Freight routes unavailable. Select the track button to retry.');
-    } else {
-      updateRailScale();
+      showToast('Track data unavailable. Select railway tracks to retry.');
+    } else if (tracksButton.getAttribute('aria-pressed') === 'true') {
+      trackLayer.addTo(map);
     }
   }
   script.onerror = finish;
   script.onload = () => {
     try {
-      freightLayer = buildFreightLayer();
+      trackLayer = new RailTracks({
+        cells: indexRailLines(window.UK_RAIL_LINES),
+        maxZoom: 19, noWrap: true, keepBuffer: 1, updateWhenIdle: true,
+        bounds: [[49.7, -8.8], [61, 2.1]],
+        attribution: 'Rail data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="data/uk-rail-geometry.js" download>ODbL extract</a>',
+      });
     } finally {
       finish();
     }
