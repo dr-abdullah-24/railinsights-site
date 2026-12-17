@@ -704,6 +704,15 @@
 </style>
   <link rel="stylesheet" href="assets/product-suite.css" />
   <style>
+    .live-operations #tracksLegend:not([hidden]) {
+      display:block; position:absolute; z-index:460; top:66px; left:12px; bottom:auto;
+      max-height:calc(100% - 160px); overflow:auto; background:#101916ed;
+      padding:9px 12px; color:#e7eee9; border:1px solid #39473f; border-radius:6px;
+      opacity:1; visibility:visible; pointer-events:auto; transform:none;
+    }
+    #tracksLegend summary { cursor:pointer; font:500 13px var(--font); margin:0; }
+    #tracksLegend .tracks-legend-row { margin-top:6px; font-size:12px; }
+    .train-selected #tracksLegend { display:none !important; }
     .tracker-controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
     .tracker-controls button {
       flex:1; min-height:40px; padding:6px 10px; font:600 14px var(--font);
@@ -813,7 +822,7 @@
           <rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4"/>
         </svg>
       </button>
-      <button class="map-ctrl-btn" type="button" id="tracksBtn" data-tip="Track network" onclick="toggleTrackLayer()" aria-label="Toggle track network">
+      <button class="map-ctrl-btn" type="button" id="tracksBtn" data-tip="Freight routes" onclick="toggleTrackLayer()" aria-label="Toggle freight routes" aria-pressed="false">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="5" y1="3" x2="5" y2="21"/><line x1="19" y1="3" x2="19" y2="21"/>
           <line x1="5" y1="7" x2="19" y2="7"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="5" y1="17" x2="19" y2="17"/>
@@ -848,8 +857,8 @@
       <ul class="plotter-search-results" id="trainSearchResults" aria-label="Matching trains"></ul>
     </section>
 
-    <div class="tracks-legend" id="tracksLegend">
-      <div class="tracks-legend-title">Loading gauge</div>
+    <details class="tracks-legend" id="tracksLegend" hidden>
+      <summary class="tracks-legend-title">Freight routes · Gauge</summary>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#C0392B;height:5px"></span>W12 — highest gauge</div>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#E67E22;height:4px"></span>W10 — standard freight</div>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#8E44AD;height:4px"></span>W9 — Channel Tunnel</div>
@@ -859,7 +868,7 @@
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#4527A0;height:3px"></span>W6A</div>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#555555;height:2px"></span>Other freight</div>
       <div class="tracks-legend-row"><span class="tracks-legend-swatch" style="background:#888888;height:2px;border-top:2px dashed #888;background:none"></span>Proposed</div>
-    </div>
+    </details>
 
     <aside class="train-inspector" id="trainInspector" aria-label="Selected train trajectory" aria-live="polite">
       <button class="train-inspector-close" type="button" onclick="closeTrainInspector()" aria-label="Close selected train">&#x2715;</button>
@@ -988,15 +997,6 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19
 }).addTo(map);
 
-// Railway network overlay — OpenRailwayMap standard style
-// Against the dark base the coloured track lines are sharply visible
-let ormVisible = true;
-const ormTiles = L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', {
-  attribution: 'Railway: <a href="https://www.openrailwaymap.org/">OpenRailwayMap</a> (CC BY-SA)',
-  maxZoom: 19,
-  opacity: 1.0
-}).addTo(map);
-
 map.createPane('ukBoundaryPane');
 map.getPane('ukBoundaryPane').style.zIndex = 350;
 map.getPane('ukBoundaryPane').style.pointerEvents = 'none';
@@ -1030,69 +1030,75 @@ const GAUGE_STYLES = {
 };
 const DRAW_ORDER = ['proposed','other_freight','W6A','W7','W8','W9','GB1','W10','W12'];
 
-let tracksVisible = false;
+// Group adjacent segments by route and gauge to keep the map responsive.
 let freightLayer = null;
-let freightLoaded = false;
+let loadingTracks = false;
+const tracksButton = document.getElementById('tracksBtn');
 
 function buildFreightLayer() {
-  if (!window.FREIGHT_GEOJSON) return null;
-  const groups = {};
-  DRAW_ORDER.forEach(k => { groups[k] = []; });
-  window.FREIGHT_GEOJSON.features.forEach(f => {
-    const k = f.properties.k;
-    if (groups[k]) groups[k].push(f);
-  });
-  const layers = [];
-  DRAW_ORDER.forEach(k => {
-    if (!groups[k].length) return;
-    const s = GAUGE_STYLES[k];
-    layers.push(L.geoJSON({ type:'FeatureCollection', features: groups[k] }, {
-      style: { color: s.color, weight: s.weight, opacity: 0.88, dashArray: s.dash },
-      onEachFeature: (feature, layer) => {
-        const p = feature.properties;
-        if (p.n) layer.bindTooltip(`<b>${p.n}</b><br>${k}`, { sticky: true, className: 'track-tooltip' });
-      }
-    }));
-  });
-  return L.layerGroup(layers);
+  const groups = new Map(DRAW_ORDER.map(key => [key, new Map()]));
+  for (const { properties, geometry } of window.FREIGHT_GEOJSON.features) {
+    const routes = groups.get(properties.k);
+    if (!routes || geometry.type !== 'LineString') continue;
+    const name = properties.n || '';
+    if (!routes.has(name)) routes.set(name, []);
+    routes.get(name).push(geometry.coordinates);
+  }
+  const renderer = L.canvas();
+  const layer = L.layerGroup();
+  for (const [key, routes] of groups) {
+    const style = GAUGE_STYLES[key];
+    for (const [name, lines] of routes) {
+      const route = L.polyline(L.GeoJSON.coordsToLatLngs(lines, 1), {
+        renderer, color: style.color, weight: style.weight, opacity: .82, dashArray: style.dash,
+      });
+      if (name) route.bindTooltip(esc(name) + ' · ' + esc(key.replaceAll('_', ' ')), {sticky: true});
+      layer.addLayer(route);
+    }
+  }
+  return layer;
 }
 
-function loadFreightScript(cb) {
-  const s = document.createElement('script');
-  s.src = 'data/freight-network.js';
-  s.onload = cb;
-  document.head.appendChild(s);
+function setTracksVisible(visible) {
+  tracksButton.classList.toggle('active', visible);
+  tracksButton.setAttribute('aria-pressed', String(visible));
+  document.getElementById('tracksLegend').hidden = !visible;
+  if (!visible) {
+    if (freightLayer) map.removeLayer(freightLayer);
+    return;
+  }
+  if (freightLayer) {
+    freightLayer.addTo(map);
+    return;
+  }
+  if (loadingTracks) return;
+  loadingTracks = true;
+  tracksButton.setAttribute('aria-busy', 'true');
+  const script = document.createElement('script');
+  script.src = 'data/freight-network.js';
+  function finish() {
+    loadingTracks = false;
+    tracksButton.removeAttribute('aria-busy');
+    if (!freightLayer) {
+      setTracksVisible(false);
+      showToast('Freight routes unavailable. Select the track button to retry.');
+    } else if (tracksButton.getAttribute('aria-pressed') === 'true') {
+      freightLayer.addTo(map);
+    }
+  }
+  script.onerror = finish;
+  script.onload = () => {
+    try {
+      freightLayer = buildFreightLayer();
+    } finally {
+      finish();
+    }
+  };
+  document.head.appendChild(script);
 }
 
 function toggleTrackLayer() {
-  ormVisible = !ormVisible;
-  const btn = document.getElementById('tracksBtn');
-  const legend = document.getElementById('tracksLegend');
-  if (ormVisible) {
-    btn.classList.add('active');
-    ormTiles.addTo(map);
-  } else {
-    btn.classList.remove('active');
-    map.removeLayer(ormTiles);
-  }
-  // Freight gauge layer toggled alongside ORM
-  tracksVisible = ormVisible;
-  legend.classList.toggle('visible', ormVisible);
-  if (ormVisible) {
-    if (freightLoaded) {
-      if (freightLayer) freightLayer.addTo(map);
-    } else {
-      btn.style.opacity = '0.5';
-      loadFreightScript(() => {
-        freightLoaded = true;
-        freightLayer = buildFreightLayer();
-        if (freightLayer && ormVisible) freightLayer.addTo(map);
-        btn.style.opacity = '';
-      });
-    }
-  } else {
-    if (freightLayer) map.removeLayer(freightLayer);
-  }
+  setTracksVisible(tracksButton.getAttribute('aria-pressed') !== 'true');
 }
 
 // ── Stations & platforms layer ────────────────────────────────────────────────
@@ -1214,11 +1220,6 @@ function trainsInsideUk(trains) {
 // Individual train layer: no clustering, so every mapped headcode remains visible.
 const trainLayer = L.layerGroup().addTo(map);
 const trajectoryLayer = L.layerGroup().addTo(map);
-
-// Mark ORM button active on load (layer starts on)
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('tracksBtn')?.classList.add('active');
-});
 
 // ── State ────────────────────────────────────────────────────────────────────
 let trainData    = {};           // headcode → server train info
@@ -2390,6 +2391,7 @@ showBoard(!tabletLayout.matches);
 document.querySelectorAll('.twin-filter').forEach(button => button.setAttribute('aria-pressed', 'true'));
 if (pendingLinkedTrain) setPlotterTargetStatus(`Waiting for live observations of train ${linkedHeadcode}…`);
 else focusReportedLocation();
+setTracksVisible(true);
 // Auto-connect on load
 connect();
 </script>
